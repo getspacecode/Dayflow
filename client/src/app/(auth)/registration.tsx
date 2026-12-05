@@ -21,6 +21,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 import { auth } from "@/api/auth";
+import { useAuth } from "@/context/AuthContext";
 
 const registerSchema = z.object({
   name: z.string().min(5, "Name must be at least 5 characters"),
@@ -61,6 +62,7 @@ function getStrengthText(grade: number) {
 }
 
 export default function Registration() {
+  const { refreshUser } = useAuth();
   const [passGrade, setPassGrade] = useState<number>(0);
   const {
     mutateAsync: register,
@@ -90,12 +92,14 @@ export default function Registration() {
         password_confirmation: data.password,
       });
 
-      router.push({
+      await refreshUser();
+
+      router.replace({
         pathname: "/verify-email",
         params: { email: data.email },
       });
     } catch (error) {
-      console.error(error);
+      console.error("Registration failed:", error);
     }
   };
   return (

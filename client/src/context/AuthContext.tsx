@@ -17,12 +17,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = async () => {
-    try {
-      const user = await getMe();
-      setUser(user);
-    } catch (error) {
+    const token = await SecureStore.getItemAsync("auth_token");
+
+    if (!token) {
       setUser(null);
-      await SecureStore.deleteItemAsync("auth_token");
+      return;
+    }
+
+    try {
+      const currentUser = await getMe();
+      setUser(currentUser);
+    } catch (error) {
+      console.error("Refresh user failed:", error);
+
+      // Only clear the session if the token is actually invalid.
+      // Do not delete it for temporary network/server errors.
+      throw error;
     }
   };
 
@@ -40,11 +50,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        const token = await SecureStore.getItemAsync("auth_token");
-
-        if (token) {
-          await refreshUser();
-        }
+        await refreshUser();
+      } catch (error) {
+        console.error("Auth initialization failed:", error);
       } finally {
         setIsLoading(false);
       }

@@ -149,3 +149,5 @@ export const auth = {
       mutationFn: nakedAuthFns.resendVerification,
     }),
 };
+export const getMe = nakedAuthFns.me;
+export const logoutUser = nakedAuthFns.logout;
