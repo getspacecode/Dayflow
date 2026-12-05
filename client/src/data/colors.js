@@ -1,0 +1,93 @@
+// src/app/data/colors.js
+
+const palette = {
+  light: {
+    bg: "#FAFAFA",
+    surface: "#FFFFFF",
+    border: "#E5E7EB",
+    textPrimary: "#111827",
+    textSecondary: "#6B7280",
+    accent: "#6366F1",
+    success: "#10B981",
+    warning: "#F59E0B",
+    danger: "#EF4444",
+    // Static colors (same in both themes)
+    p0: "#EF4444",
+    p1: "#F59E0B",
+    p2: "#3B82F6",
+    p3: "#9CA3AF",
+    task: "#6366F1",
+    event: "#10B981",
+    reminder: "#F59E0B",
+    habit: "#EC4899",
+    note: "#06B6D4",
+    goal: "#8B5CF6",
+    proj1: "#6366F1",
+    proj2: "#EC4899",
+    proj3: "#10B981",
+    proj4: "#F59E0B",
+    proj5: "#EF4444",
+    proj6: "#06B6D4",
+    proj7: "#8B5CF6",
+    proj8: "#84CC16",
+  },
+  dark: {
+    bg: "#0F0F12",
+    surface: "#1A1A1F",
+    border: "#2A2A33",
+    textPrimary: "#F9FAFB",
+    textSecondary: "#9CA3AF",
+    accent: "#818CF8",
+    success: "#34D399",
+    warning: "#FBBF24",
+    danger: "#F87171",
+  },
+};
+
+// Converts hex (#FAFAFA) to RGB string format ("250 250 250") for NativeWind
+function hexToRgb(hex) {
+  const bigint = parseInt(hex.replace("#", ""), 16);
+  const r = (bigint >> 16) & 255;
+  const g = (bigint >> 8) & 255;
+  const b = bigint & 255;
+  return `${r} ${g} ${b}`;
+}
+
+const cssVariables = {
+  light: {
+    "--color-bg": hexToRgb(palette.light.bg),
+    "--color-surface": hexToRgb(palette.light.surface),
+    "--color-border": hexToRgb(palette.light.border),
+    "--color-text-primary": hexToRgb(palette.light.textPrimary),
+    "--color-text-secondary": hexToRgb(palette.light.textSecondary),
+    "--color-accent": hexToRgb(palette.light.accent),
+    "--color-success": hexToRgb(palette.light.success),
+    "--color-warning": hexToRgb(palette.light.warning),
+    "--color-danger": hexToRgb(palette.light.danger),
+  },
+  dark: {
+    "--color-bg": hexToRgb(palette.dark.bg),
+    "--color-surface": hexToRgb(palette.dark.surface),
+    "--color-border": hexToRgb(palette.dark.border),
+    "--color-text-primary": hexToRgb(palette.dark.textPrimary),
+    "--color-text-secondary": hexToRgb(palette.dark.textSecondary),
+    "--color-accent": hexToRgb(palette.dark.accent),
+    "--color-success": hexToRgb(palette.dark.success),
+    "--color-warning": hexToRgb(palette.dark.warning),
+    "--color-danger": hexToRgb(palette.dark.danger),
+  },
+};
+
+// Helper function to get specific color safely based on theme
+function getColor(colorName, isDark) {
+  if (isDark && colorName in palette.dark) {
+    return palette.dark[colorName];
+  }
+  return palette.light[colorName] || palette.static?.[colorName] || "#000000";
+}
+
+module.exports = {
+  palette,
+  cssVariables,
+  getColor,
+};
