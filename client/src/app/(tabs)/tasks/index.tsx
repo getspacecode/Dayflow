@@ -19,10 +19,7 @@ export default function Tasks() {
       <SafeAreaView className="flex-1 bg-bg">
         <View className="flex-1 p-4">
           <AddButton />
-          <Text
-            className="text-5xl tracking-widest"
-            style={{ fontWeight: "800" }}
-          >
+          <Text weight="bold" className="text-5xl tracking-widest">
             Tasks
           </Text>
           <Input placeholder="Search tasks" className="mt-4" icon={Search} />

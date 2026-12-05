@@ -26,7 +26,14 @@ export default function Text({
     <RNText
       {...props}
       className={mergedClasses}
-      style={[{ fontFamily: fonts[weight] }, style]}
+      style={[
+        {
+          fontFamily: fonts[weight],
+          includeFontPadding: false,
+          textAlignVertical: "center",
+        },
+        style,
+      ]}
     />
   );
 }

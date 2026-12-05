@@ -80,14 +80,14 @@ const nakedAuthFns = {
 };
 
 export const auth = {
-  login: () =>
+  useLogin: () =>
     useMutation({
       mutationKey: [...keys.auth, "login"],
       mutationFn: ({ email, password }: { email: string; password: string }) =>
         nakedAuthFns.login(email, password),
     }),
 
-  register: () =>
+  useRegister: () =>
     useMutation({
       mutationKey: [...keys.auth, "register"],
       mutationFn: ({
@@ -103,25 +103,25 @@ export const auth = {
       }) => nakedAuthFns.register(name, email, password, password_confirmation),
     }),
 
-  me: () =>
+  useMe: () =>
     useQuery({
       queryKey: [...keys.auth, "me"],
       queryFn: nakedAuthFns.me,
     }),
 
-  logout: () =>
+  useLogout: () =>
     useMutation({
       mutationKey: [...keys.auth, "logout"],
       mutationFn: nakedAuthFns.logout,
     }),
-  forgotPassword: () =>
+  useForgotPassword: () =>
     useMutation({
       mutationKey: [...keys.auth, "forgot-password"],
       mutationFn: ({ email }: { email: string }) =>
         nakedAuthFns.forgotPassword(email),
     }),
 
-  resetPassword: () =>
+  useResetPassword: () =>
     useMutation({
       mutationKey: [...keys.auth, "reset-password"],
       mutationFn: ({
@@ -143,7 +143,7 @@ export const auth = {
         ),
     }),
 
-  resendVerification: () =>
+  useResendVerification: () =>
     useMutation({
       mutationKey: [...keys.auth, "resend-verification"],
       mutationFn: nakedAuthFns.resendVerification,

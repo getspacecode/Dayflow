@@ -4,7 +4,6 @@ import BackButton from "@/components/core/BackButton";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import { Mail } from "lucide-react-native";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Keyboard,
@@ -16,8 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
-import { sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "@/data/firebase";
+import { auth } from "@/api/auth";
 
 const resetPasswordSchema = z.object({
   email: z.email("Please enter a valid email address."),
@@ -26,8 +24,11 @@ const resetPasswordSchema = z.object({
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
 
 export default function ForgotPassword() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [firebaseError, setFirebaseError] = useState<string | null>(null);
+  const {
+    mutateAsync: forgotPassword,
+    isPending: isLoading,
+    error,
+  } = auth.useForgotPassword();
 
   const {
     control,
@@ -40,26 +41,16 @@ export default function ForgotPassword() {
   });
 
   const onSubmit = async (data: ResetPasswordForm) => {
-    setIsLoading(true);
-    setFirebaseError(null);
-
     try {
-      await sendPasswordResetEmail(auth, data.email);
+      await forgotPassword({ email: data.email });
 
       Alert.alert(
         "Check your inbox",
         "We sent a password reset link to your email. Please follow the instructions in the email.",
         [{ text: "OK", onPress: () => router.replace("/login") }],
       );
-    } catch (error: any) {
-      console.error(error);
-      if (error.code === "auth/user-not-found") {
-        setFirebaseError("There is no account with that email address.");
-      } else {
-        setFirebaseError("Failed to send reset link. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
+    } catch (error) {
+      console.log("Forgot password failed:", error);
     }
   };
 
@@ -79,10 +70,10 @@ export default function ForgotPassword() {
             </Text>
           </View>
 
-          {firebaseError && (
+          {error && (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
               <Text className="text-danger text-sm font-medium">
-                {firebaseError}
+                {error.message}
               </Text>
             </View>
           )}

@@ -68,7 +68,7 @@ export default function Registration() {
     mutateAsync: register,
     isPending: isLoading,
     error,
-  } = auth.register();
+  } = auth.useRegister();
   const {
     control,
     handleSubmit,

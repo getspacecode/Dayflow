@@ -55,12 +55,23 @@ module.exports = {
         sans: ["Inter", "System"],
       },
       fontSize: {
-        display: ["32px", { lineHeight: "1.2", fontWeight: "700" }],
-        h1: ["24px", { lineHeight: "1.3", fontWeight: "600" }],
-        h2: ["20px", { lineHeight: "1.3", fontWeight: "600" }],
-        body: ["16px", { lineHeight: "1.4" }],
-        caption: ["13px", { lineHeight: "1.4" }],
-        micro: ["11px", { lineHeight: "1.4", fontWeight: "500" }],
+        display: [
+          "32px",
+          { lineHeight: "1.2", fontWeight: "700", letterSpacing: "-0.5px" },
+        ],
+        h1: [
+          "24px",
+          { lineHeight: "1.3", fontWeight: "600", letterSpacing: "-0.3px" },
+        ],
+        h2: [
+          "20px",
+          { lineHeight: "1.3", fontWeight: "600", letterSpacing: "-0.2px" },
+        ],
+        body: [
+          "16px",
+          { lineHeight: "1.4", fontWeight: "400", letterSpacing: "-0.1px" },
+        ],
+        // ...
       },
       spacing: {
         1: "4px",

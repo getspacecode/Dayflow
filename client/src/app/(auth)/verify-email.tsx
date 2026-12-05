@@ -7,22 +7,26 @@ import Text from "@/components/ui/Text";
 import BackButton from "@/components/core/BackButton";
 import VerifyEmailCanvas from "@/components/one-time-use/VerifyEmailCanvas";
 import { auth } from "@/api/auth";
+import { useAuth } from "@/context/AuthContext";
 
 export default function VerifyEmail() {
   const { email } = useLocalSearchParams<{ email: string }>();
 
   const displayEmail = email || "example@example.com";
 
-  const { refetch: checkUser } = auth.me();
+  const { refetch: checkUser } = auth.useMe();
+
+  const { refreshUser } = useAuth();
 
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
-        const { data: user } = await checkUser();
+        const { data: user, error } = await checkUser();
+        console.log("CHECK:", user?.email_verified_at, error?.message);
 
         if (user?.email_verified_at) {
+          await refreshUser(); // _layout redirects to tabs
           clearInterval(interval);
-          router.replace("/(tabs)");
         }
       } catch (error) {
         console.error("Verification check failed:", error);
@@ -39,7 +43,7 @@ export default function VerifyEmail() {
   };
 
   const { mutateAsync: resendVerification, isPending: isResending } =
-    auth.resendVerification();
+    auth.useResendVerification();
 
   const handleResend = async () => {
     try {

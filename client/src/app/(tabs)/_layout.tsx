@@ -52,7 +52,7 @@ export default function TabLayout() {
     { name: "tasks/index", title: "Tasks", icon: CheckCircle2 },
     { name: "events/index", title: "Events", icon: CalendarClock },
     { name: "calendar/index", title: "Calendar", icon: CalendarDays },
-    { name: "profile/index", title: "Profile", icon: UserCircle },
+    { name: "profile", title: "Profile", icon: UserCircle },
   ];
 
   return (

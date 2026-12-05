@@ -1,3 +1,4 @@
+import ModalIndicator from "@/components/decoration/ModalIndicator";
 import Chips from "@/components/ui/Chips";
 import Input from "@/components/ui/Input";
 import MultiSelect from "@/components/ui/MultiSelect";
@@ -36,9 +37,7 @@ export default function AddTask() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible>
       <SafeAreaView className="bg-bg flex-1">
-        <View className="absolute left-1/2 -translate-x-1/2 top-3 items-center">
-          <View className="h-1 w-24 bg-border rounded-full" />
-        </View>
+        <ModalIndicator />
         <View className="p-4">
           <View className="flex flex-row justify-between items-center">
             <Pressable>

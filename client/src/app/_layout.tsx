@@ -1,4 +1,10 @@
-import { SplashScreen, Stack, useRouter, useSegments } from "expo-router";
+import {
+  NativeStackNavigationOptions,
+  SplashScreen,
+  Stack,
+  useRouter,
+  useSegments,
+} from "expo-router";
 import { View, ActivityIndicator } from "react-native";
 import { useColorScheme } from "nativewind";
 import "../../global.css";
@@ -14,6 +20,9 @@ import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/Toast";
 import { QueryProvider } from "@/providers/QueryProvider";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Provider } from "urql";
+import { client } from "@/data/graphqlClient";
 
 function RootNavigation() {
   const { user, isLoading } = useAuth();
@@ -33,7 +42,14 @@ function RootNavigation() {
     if (isAuthenticated && inAuthGroup) {
       router.replace("/(tabs)");
     } else if (!isAuthenticated && !inAuthGroup) {
-      router.replace("/login");
+      if (user) {
+        router.replace({
+          pathname: "/verify-email",
+          params: { email: user.email },
+        });
+      } else {
+        router.replace("/login");
+      }
     }
   }, [user, isLoading, segments]);
 
@@ -47,12 +63,49 @@ function RootNavigation() {
       </View>
     );
   }
+  const modals: {
+    name: string;
+    options?: Partial<NativeStackNavigationOptions>;
+  }[] = [
+    { name: "(modals)/add-task" },
+    { name: "(modals)/add-event" },
+    {
+      name: "(modals)/add-project",
+      options: { sheetAllowedDetents: [0.6] }, // 👈 overrides default height
+    },
+    {
+      name: "(modals)/add-area",
+      options: { sheetAllowedDetents: [0.4] }, // 👈 shorter sheet
+    },
+  ];
+
+  const modalOptions: NativeStackNavigationOptions = {
+    presentation: "formSheet",
+    headerShown: false,
+    contentStyle: {
+      backgroundColor: isDark ? "#0F0F12" : "#FAFAFA",
+    },
+    sheetCornerRadius: 28,
+    sheetGrabberVisible: true,
+    sheetAllowedDetents: [0.8],
+    sheetInitialDetentIndex: 0,
+    sheetResizeAnimationEnabled: true,
+  };
 
   return (
     <QueryProvider>
       <View style={isDark ? darkTheme : lightTheme} className="flex-1">
         <Stack screenOptions={{ headerShown: false }}>
-          {/* KEEP ALL YOUR EXISTING STACK SCREENS HERE */}
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(auth)" />
+
+          {modals.map((m) => (
+            <Stack.Screen
+              key={m.name}
+              name={m.name}
+              options={{ ...modalOptions, ...m.options }}
+            />
+          ))}
         </Stack>
         <Toaster />
       </View>
@@ -77,8 +130,12 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <AuthProvider>
-      <RootNavigation />
-    </AuthProvider>
+    <Provider value={client}>
+      <GestureHandlerRootView>
+        <AuthProvider>
+          <RootNavigation />
+        </AuthProvider>
+      </GestureHandlerRootView>
+    </Provider>
   );
 }

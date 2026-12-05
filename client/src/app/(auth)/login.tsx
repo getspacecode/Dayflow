@@ -14,9 +14,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
-import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/data/firebase";
+import { auth } from "@/api/auth";
+import { useAuth } from "@/context/AuthContext";
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -26,8 +25,8 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 
 export default function Login() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [firebaseError, setFirebaseError] = useState<string | null>(null);
+  const { mutateAsync: login, isPending: isLoading, error } = auth.useLogin();
+  const { refreshUser } = useAuth();
 
   const {
     control,
@@ -43,35 +42,18 @@ export default function Login() {
   });
 
   const onSubmit = async (data: LoginForm) => {
-    setIsLoading(true);
-    setFirebaseError(null);
-
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
-        data.email,
-        data.password,
-      );
+      const user = await login({ email: data.email, password: data.password });
+      await refreshUser(); // if verified, _layout redirects to tabs
 
-      if (!userCredential.user.emailVerified) {
+      if (!user.email_verified_at) {
         router.replace({
           pathname: "/verify-email",
-          params: { email: data.email },
+          params: { email: user.email },
         });
       }
-    } catch (error: any) {
-      console.error(error);
-      if (
-        error.code === "auth/invalid-credential" ||
-        error.code === "auth/wrong-password" ||
-        error.code === "auth/user-not-found"
-      ) {
-        setFirebaseError("Incorrect email or password.");
-      } else {
-        setFirebaseError("Failed to log in. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
+    } catch (error) {
+      console.log("Login failed:", error);
     }
   };
 
@@ -84,10 +66,10 @@ export default function Login() {
             Know what today looks like.
           </Text>
 
-          {firebaseError && (
+          {error && (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
               <Text className="text-danger text-sm font-medium">
-                {firebaseError}
+                {error.message}
               </Text>
             </View>
           )}
