@@ -9,40 +9,24 @@ import Group from "@/components/ui/Group";
 import ColorPicker from "@/components/ui/ColorPicker";
 import IconPicker from "@/components/ui/IconPicker";
 import { projectIcons, IconData } from "@/data/icons";
-import { areaApi } from "@/api/area";
+import { useArea } from "@/api/area";
 
 export default function AddArea() {
   const [name, setName] = useState("");
   const [color, setColor] = useState("#6366F1");
   const [selectedIcon, setSelectedIcon] = useState<IconData>(projectIcons[0]);
-
-  const { create, isLoading } = areaApi.useCreate();
-
-  const handleSave = async () => {
-    if (!name.trim()) {
-      Alert.alert("Name required", "Please enter a name for the area.");
-      return;
-    }
-
-    try {
-      await create({
-        name: name.trim(),
-        color,
-        icon: selectedIcon.id,
-      });
-      router.back();
-    } catch (e: any) {
-      Alert.alert("Failed to create area", e.message ?? String(e));
-    }
-  };
-
+  const { mutate: createArea, error, isPending } = useArea.store();
+  if (error) console.error(error);
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <ModalHeader
         title="New area"
-        onSave={handleSave}
+        onSave={() => {
+          createArea({ color, name, icon: selectedIcon.id });
+          router.back();
+        }}
+        isSaving={isPending}
         onCancel={() => router.back()}
-        isSaving={isLoading}
       />
 
       <View className="p-4 gap-6">

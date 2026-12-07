@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Area extends Model
 {
-    protected $fillable = ['name', 'color', 'icon', 'user_id'];
+    protected $fillable = ['name', 'color', 'icon'];
+    protected $hidden = ['user_id'];
 
     protected static function booted()
     {
@@ -17,7 +18,6 @@ class Area extends Model
         });
 
         static::addGlobalScope('user', function ($query) {
-            // Only scope if there is an authenticated user
             if (auth('sanctum')->check()) {
                 $query->where('user_id', auth('sanctum')->id());
             }

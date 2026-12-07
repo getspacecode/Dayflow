@@ -1,83 +1,58 @@
-import { useMutation, useQuery } from "urql";
+import { useFetch, useMutate } from "@/data/api";
 
-const AREA_FIELDS = `
-  id
-  name
-  color
-  icon
-  createdAt
-  updatedAt
-`;
-
-const CREATE_AREA = `
-  mutation CreateArea($name: String!, $color: String!, $icon: String!) {
-    createArea(name: $name, color: $color, icon: $icon) {
-      ${AREA_FIELDS}
-    }
-  }
-`;
-const LIST_AREAS = `
-  query ListAreas {
-    areas {
-      ${AREA_FIELDS}
-    }
-  }
-`;
+const key = "areas";
 
 export interface Area {
-  id: string;
+  id?: number;
   name: string;
   color: string;
   icon: string;
-  createdAt: string;
-  updatedAt: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
-export interface CreateAreaInput {
-  name: string;
-  color: string;
-  icon: string;
-}
-
-interface CreateAreaData {
-  createArea: Area;
-}
-
-export const areaApi = {
-  useList: () => {
-    const [result, refetch] = useQuery<{ areas: Area[] }>({
-      query: LIST_AREAS,
-      requestPolicy: "cache-and-network",
+export const useArea = {
+  all: () => {
+    return useFetch<Area[]>({
+      endpoint: "/areas",
+      key: [key],
+      options: {
+        staleTime: 0,
+        refetchOnMount: "always",
+      },
     });
-
-    return {
-      areas: result.data?.areas ?? [],
-      isLoading: result.fetching,
-      error: result.error,
-      refetch: () => refetch({ requestPolicy: "network-only" }),
-    };
   },
-  useCreate: () => {
-    const [result, executeMutation] = useMutation<
-      CreateAreaData,
-      CreateAreaInput
-    >(CREATE_AREA);
-
-    const create = async (input: CreateAreaInput): Promise<Area> => {
-      const res = await executeMutation(input);
-      if (res.error) {
-        throw new Error(res.error.message);
-      }
-      if (!res.data?.createArea) {
-        throw new Error("No data returned from createArea");
-      }
-      return res.data.createArea;
-    };
-
-    return {
-      create,
-      isLoading: result.fetching,
-      error: result.error,
-    };
+  one: (id: string) => {
+    return useFetch<Area>({
+      endpoint: `/areas/${id}`,
+      key: [key, id],
+    });
+  },
+  store: () => {
+    return useMutate({
+      endpoint: `/areas`,
+      method: "POST",
+      invalidateKeys: [key],
+    });
+  },
+  destroy: (id: string) => {
+    return useMutate({
+      endpoint: `/areas/${id}`,
+      method: "DELETE",
+      invalidateKeys: [key, id],
+    });
+  },
+  update: (id: string) => {
+    return useMutate({
+      endpoint: `/areas/${id}`,
+      method: "PATCH",
+      invalidateKeys: [key, id],
+    });
+  },
+  count: () => {
+    return useFetch<{ count: number }>({
+      endpoint: "/areas/count",
+      key: [key, "count"],
+    });
   },
 };

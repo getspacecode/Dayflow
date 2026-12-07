@@ -45,7 +45,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
     ];
-
+    public function areas()
+    {
+        return $this->hasMany(Area::class, 'user_id');
+    }
     protected function casts(): array
     {
         return [

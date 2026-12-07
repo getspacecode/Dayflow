@@ -1,8 +1,24 @@
-import { apiFetch, keys } from "@/data/api";
-import { AuthResponse, AuthUser } from "@/types/auth";
+import { apiFetch } from "@/data/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  email_verified_at: string | null;
+  profile_photo_path: string | null;
+}
+export interface AuthResponse {
+  message: string;
+  user: AuthUser;
+  token: string;
+}
 
+export interface ApiError {
+  message?: string;
+  errors?: Record<string, string[]>;
+}
+const key = "auth";
 const nakedAuthFns = {
   login: async (email: string, password: string): Promise<AuthUser> => {
     const data = await apiFetch<AuthResponse>("/login", {
@@ -82,14 +98,14 @@ const nakedAuthFns = {
 export const auth = {
   useLogin: () =>
     useMutation({
-      mutationKey: [...keys.auth, "login"],
+      mutationKey: [key, "login"],
       mutationFn: ({ email, password }: { email: string; password: string }) =>
         nakedAuthFns.login(email, password),
     }),
 
   useRegister: () =>
     useMutation({
-      mutationKey: [...keys.auth, "register"],
+      mutationKey: ["auth", "register"],
       mutationFn: ({
         name,
         email,
@@ -105,25 +121,25 @@ export const auth = {
 
   useMe: () =>
     useQuery({
-      queryKey: [...keys.auth, "me"],
+      queryKey: [key, "me"],
       queryFn: nakedAuthFns.me,
     }),
 
   useLogout: () =>
     useMutation({
-      mutationKey: [...keys.auth, "logout"],
+      mutationKey: [key, "logout"],
       mutationFn: nakedAuthFns.logout,
     }),
   useForgotPassword: () =>
     useMutation({
-      mutationKey: [...keys.auth, "forgot-password"],
+      mutationKey: [key, "forgot-password"],
       mutationFn: ({ email }: { email: string }) =>
         nakedAuthFns.forgotPassword(email),
     }),
 
   useResetPassword: () =>
     useMutation({
-      mutationKey: [...keys.auth, "reset-password"],
+      mutationKey: [key, "reset-password"],
       mutationFn: ({
         email,
         token,
@@ -145,7 +161,7 @@ export const auth = {
 
   useResendVerification: () =>
     useMutation({
-      mutationKey: [...keys.auth, "resend-verification"],
+      mutationKey: [key, "resend-verification"],
       mutationFn: nakedAuthFns.resendVerification,
     }),
 };

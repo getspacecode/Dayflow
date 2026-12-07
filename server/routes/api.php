@@ -21,5 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/email/resend', [AuthController::class, 'resendVerification']);
 });
-
-Route::post('/area/store', [AreaController::class, 'store']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/areas/count', [AreaController::class, 'count']);
+    Route::apiResource('areas', AreaController::class);
+});

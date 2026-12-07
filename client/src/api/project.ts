@@ -3,7 +3,6 @@ import { IconData } from "@/data/icons";
 type ProjectStatuses = "active" | "completed" | "archived";
 export interface Project {
   id?: string;
-  userId?: string;
   title: string;
   desc: string;
   color: string;

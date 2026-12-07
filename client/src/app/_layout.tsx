@@ -21,8 +21,6 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/Toast";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Provider } from "urql";
-import { client } from "@/data/graphqlClient";
 
 function RootNavigation() {
   const { user, isLoading } = useAuth();
@@ -130,12 +128,10 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <Provider value={client}>
-      <GestureHandlerRootView>
-        <AuthProvider>
-          <RootNavigation />
-        </AuthProvider>
-      </GestureHandlerRootView>
-    </Provider>
+    <GestureHandlerRootView>
+      <AuthProvider>
+        <RootNavigation />
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }

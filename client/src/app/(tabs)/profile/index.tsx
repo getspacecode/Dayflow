@@ -1,3 +1,4 @@
+import { useArea } from "@/api/area";
 import {
   AreasIcon,
   GoalsIcon,
@@ -18,6 +19,9 @@ export default function Profile() {
   const { user, logout } = useAuth();
   const theme = useColorScheme();
   const router = useRouter();
+  const { data, error } = useArea.count();
+  if (error) console.error(error);
+  console.log(data);
   const stats = [
     {
       label: "Projects",
@@ -27,7 +31,7 @@ export default function Profile() {
     },
     {
       label: "Areas",
-      count: 4,
+      count: data?.count,
       Icon: AreasIcon,
       route: "/(tabs)/profile/areas",
     },

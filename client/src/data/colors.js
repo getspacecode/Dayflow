@@ -78,16 +78,22 @@ const cssVariables = {
   },
 };
 
-// Helper function to get specific color safely based on theme
 function getColor(colorName, isDark) {
   if (isDark && colorName in palette.dark) {
     return palette.dark[colorName];
   }
   return palette.light[colorName] || palette.static?.[colorName] || "#000000";
 }
-
+export function withOpacity(hex, opacity) {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
 module.exports = {
   palette,
   cssVariables,
   getColor,
+  withOpacity,
 };
