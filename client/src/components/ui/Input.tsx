@@ -7,6 +7,16 @@ import {
 } from "react-native";
 import { LucideIcon, Eye, EyeOff } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
+import { getColor } from "@/data/colors";
+
+type FontWeight = "regular" | "medium" | "semibold" | "bold";
+
+const fonts: Record<FontWeight, string> = {
+  regular: "Inter_400Regular",
+  medium: "Inter_500Medium",
+  semibold: "Inter_600SemiBold",
+  bold: "Inter_700Bold",
+};
 
 interface InputProps extends Omit<TextInputProps, "onChange" | "onChangeText"> {
   icon?: LucideIcon;
@@ -14,6 +24,7 @@ interface InputProps extends Omit<TextInputProps, "onChange" | "onChangeText"> {
   onChangeText?: (value: string) => void;
   textClassName?: string;
   dynamicSize?: boolean;
+  weight?: FontWeight;
 }
 
 export default function Input({
@@ -25,15 +36,17 @@ export default function Input({
   onChangeText,
   multiline,
   style,
-  value, // we need to handle value to check if it's empty for dynamicSize
+  value,
+  weight = "regular",
   ...props
 }: InputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
 
   const iconColor = isFocused
-    ? "#6366F1"
+    ? getColor("accent", isDark)
     : colorScheme === "dark"
       ? "#6B7280"
       : "#9CA3AF";
@@ -43,15 +56,13 @@ export default function Input({
   // Determine if the input is currently empty to handle dynamic size
   const isEmpty = !value || value.length === 0;
 
-  // Base text size is text-base. If dynamicSize is true and it's empty, use text-2xl.
-  const dynamicTextClass = dynamicSize && isEmpty ? "text-2xl" : "text-base";
+  // Base text uses the design body size; grow to H1 while empty when asked.
+  const dynamicTextClass = dynamicSize && isEmpty ? "text-h1" : "text-body";
 
   return (
     <View
-      className={`flex-row border rounded-xl px-4 ${
+      className={`flex-row border rounded-xl px-4 bg-surface ${
         multiline ? "min-h-32 pt-3 pb-3 items-start" : "h-14 items-center"
-      } ${
-        colorScheme === "dark" ? "bg-[#1A1A1F]" : "bg-white"
       } ${isFocused ? "border-accent" : "border-border"} ${className || ""}`}
     >
       {Icon && (
@@ -78,11 +89,11 @@ export default function Input({
         textAlignVertical={multiline ? "top" : "center"}
         underlineColorAndroid="transparent"
         style={[
+          { fontFamily: fonts[weight], includeFontPadding: false },
           multiline
             ? {
                 paddingTop: 6,
                 paddingBottom: 0,
-                includeFontPadding: false,
               }
             : undefined,
           style,

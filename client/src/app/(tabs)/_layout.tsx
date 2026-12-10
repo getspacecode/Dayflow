@@ -16,8 +16,8 @@ export default function TabLayout() {
 
   const activeColor = isDark ? "#818CF8" : "#6366F1";
   const activeLabel = isDark ? "#f9fafb" : "#111827";
-  const inactiveLabel = isDark ? "#6B7280" : "#9CA3AF";
-  const inactiveColor = isDark ? "#6B7280" : "#9CA3AF";
+  const inactiveLabel = isDark ? "#9CA3AF" : "#6B7280";
+  const inactiveColor = isDark ? "#9CA3AF" : "#6B7280";
   const bgColor = isDark ? "#0F0F12" : "#FAFAFA";
   const borderColor = isDark ? "#2A2A33" : "#E5E7EB";
 
@@ -36,10 +36,10 @@ export default function TabLayout() {
 
   const TabLabel = ({ focused, children }: any) => (
     <Text
+      weight="semibold"
       style={{
         color: focused ? activeLabel : inactiveLabel,
         fontSize: 11,
-        fontWeight: "700",
         marginTop: 10,
       }}
     >

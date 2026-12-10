@@ -9,6 +9,7 @@ import { View, ActivityIndicator } from "react-native";
 import { useColorScheme } from "nativewind";
 import "../../global.css";
 import { lightTheme, darkTheme } from "../../theme";
+import { getColor } from "@/data/colors";
 import {
   useFonts,
   Inter_400Regular,
@@ -21,6 +22,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/Toast";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ThemeProvider } from "@/context/ThemeContext";
 
 function RootNavigation() {
   const { user, isLoading } = useAuth();
@@ -57,7 +59,7 @@ function RootNavigation() {
         style={isDark ? darkTheme : lightTheme}
         className="flex-1 bg-bg justify-center items-center"
       >
-        <ActivityIndicator size="large" color="#6366F1" />
+        <ActivityIndicator size="large" color={getColor("accent", isDark)} />
       </View>
     );
   }
@@ -65,15 +67,15 @@ function RootNavigation() {
     name: string;
     options?: Partial<NativeStackNavigationOptions>;
   }[] = [
-    { name: "(modals)/add-task" },
+    { name: "(modals)/add-task", options: { sheetAllowedDetents: [0.98] } },
     { name: "(modals)/add-event" },
     {
       name: "(modals)/add-project",
-      options: { sheetAllowedDetents: [0.6] }, // 👈 overrides default height
+      options: { sheetAllowedDetents: [0.8] },
     },
     {
       name: "(modals)/add-area",
-      options: { sheetAllowedDetents: [0.4] }, // 👈 shorter sheet
+      options: { sheetAllowedDetents: [0.4] },
     },
   ];
 
@@ -83,7 +85,7 @@ function RootNavigation() {
     contentStyle: {
       backgroundColor: isDark ? "#0F0F12" : "#FAFAFA",
     },
-    sheetCornerRadius: 28,
+    sheetCornerRadius: 24,
     sheetGrabberVisible: true,
     sheetAllowedDetents: [0.8],
     sheetInitialDetentIndex: 0,
@@ -128,10 +130,12 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <GestureHandlerRootView>
-      <AuthProvider>
-        <RootNavigation />
-      </AuthProvider>
-    </GestureHandlerRootView>
+    <ThemeProvider>
+      <GestureHandlerRootView>
+        <AuthProvider>
+          <RootNavigation />
+        </AuthProvider>
+      </GestureHandlerRootView>
+    </ThemeProvider>
   );
 }

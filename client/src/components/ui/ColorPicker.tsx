@@ -1,5 +1,11 @@
 import React, { useState, useRef } from "react";
-import { View, PanResponder, LayoutChangeEvent, Pressable } from "react-native";
+import {
+  View,
+  PanResponder,
+  LayoutChangeEvent,
+  Pressable,
+  useColorScheme,
+} from "react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { ChevronRight, Palette } from "lucide-react-native";
 import Text from "./Text";
@@ -115,7 +121,8 @@ export default function ColorPicker({ color, onSelect }: ColorPickerProps) {
     setHue(h);
     setTempColor(hsvToHex(h, saturation, brightness));
   };
-
+  const theme = useColorScheme();
+  const chevronColor = theme == "dark" ? "#9ca3af" : "#6b7280";
   return (
     <>
       {/* Trigger Row (matches Group style perfectly) */}
@@ -133,7 +140,7 @@ export default function ColorPicker({ color, onSelect }: ColorPickerProps) {
           />
           <Text className="text-text-primary text-base">Color</Text>
         </View>
-        <ChevronRight size={20} color="#6B7280" />
+        <ChevronRight size={20} color={chevronColor} />
       </Pressable>
 
       {/* The Popup */}

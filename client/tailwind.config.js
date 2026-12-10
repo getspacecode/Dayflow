@@ -1,8 +1,18 @@
 // tailwind.config.js
 const { palette } = require("./src/data/colors");
 
+// NativeWind uses a 14px rem by default, which throws spacing/radius off the
+// design system's 4pt grid. Define explicit pixel values instead.
+const spacing = { 0: "0px" };
+for (let i = 1; i <= 96; i++) spacing[i] = `${i * 4}px`;
+spacing[0.5] = "2px";
+spacing[1.5] = "6px";
+spacing[2.5] = "10px";
+spacing[3.5] = "14px";
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: "class",
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
@@ -54,38 +64,27 @@ module.exports = {
       fontFamily: {
         sans: ["Inter", "System"],
       },
+      // Typography: Inter, line height 1.4 (see foundations images)
+      // Font weight is applied through the Text `weight` prop (Inter font
+      // files), so these tokens intentionally do NOT set fontWeight.
       fontSize: {
-        display: [
-          "32px",
-          { lineHeight: "1.2", fontWeight: "700", letterSpacing: "-0.5px" },
-        ],
-        h1: [
-          "24px",
-          { lineHeight: "1.3", fontWeight: "600", letterSpacing: "-0.3px" },
-        ],
-        h2: [
-          "20px",
-          { lineHeight: "1.3", fontWeight: "600", letterSpacing: "-0.2px" },
-        ],
-        body: [
-          "16px",
-          { lineHeight: "1.4", fontWeight: "400", letterSpacing: "-0.1px" },
-        ],
-        // ...
+        display: ["32px", { lineHeight: "1.4" }],
+        h1: ["24px", { lineHeight: "1.4" }],
+        h2: ["20px", { lineHeight: "1.4" }],
+        body: ["16px", { lineHeight: "1.4" }],
+        caption: ["13px", { lineHeight: "1.4" }],
+        micro: ["11px", { lineHeight: "1.4" }],
       },
-      spacing: {
-        1: "4px",
-        2: "8px",
-        3: "12px",
-        4: "16px",
-        6: "24px",
-        8: "32px",
-        12: "48px",
-      },
+      spacing,
+      // Design radii: chip, card/button, sheet, sheet top, pill
       borderRadius: {
         sm: "8px",
         md: "12px",
         lg: "16px",
+        xl: "12px",
+        "2xl": "16px",
+        "3xl": "24px",
+        full: "9999px",
         pill: "999px",
       },
       boxShadow: {

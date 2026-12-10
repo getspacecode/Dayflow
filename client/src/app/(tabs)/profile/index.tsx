@@ -9,6 +9,7 @@ import {
 } from "@/components/decoration/ProfileIcons";
 import ProfilePictureGenerator from "@/components/one-time-use/ProfilePictureGenerator";
 import Text from "@/components/ui/Text";
+import { getColor } from "@/data/colors";
 import { useAuth } from "@/context/AuthContext";
 import { RelativePathString, useRouter } from "expo-router";
 import { Settings } from "lucide-react-native";
@@ -19,9 +20,8 @@ export default function Profile() {
   const { user, logout } = useAuth();
   const theme = useColorScheme();
   const router = useRouter();
-  const { data, error } = useArea.count();
+  const { data, error } = useArea.useCount();
   if (error) console.error(error);
-  console.log(data);
   const stats = [
     {
       label: "Projects",
@@ -59,23 +59,25 @@ export default function Profile() {
     <SafeAreaView className="flex-1 bg-bg">
       <View className="p-2">
         <View className="flex-row items-center justify-between">
-          <Text weight="bold" className="text-4xl text-center mt-2">
+          <Text weight="bold" className="text-display text-center mt-2">
             Profile
           </Text>
           <Pressable
             onPress={() => router.push("/(tabs)/profile/settings")}
             className="p-2 border border-border bg-surface active:bg-border rounded-full"
           >
-            <Settings color={theme == "dark" ? "#fff" : "#000"} />
+            <Settings color={getColor("textPrimary", theme === "dark")} />
           </Pressable>
         </View>
         <View className="mt-4 flex-row items-center gap-5">
           <ProfilePictureGenerator name={user?.name ?? "Guest"} />
           <View className="gap-1">
-            <Text weight="semibold" className="text-2xl">
+            <Text weight="semibold" className="text-h2">
               {user?.name}
             </Text>
-            <Text className="text-text-secondary text-sm">{user?.email}</Text>
+            <Text className="text-text-secondary text-caption">
+              {user?.email}
+            </Text>
           </View>
         </View>
         <View className="border border-border p-4 bg-surface rounded-md mt-6">
@@ -90,12 +92,12 @@ export default function Profile() {
             >
               <View className="flex-row justify-between items-start">
                 <stat.Icon size={48} hasBackground={true} />
-                <Text weight="semibold" className="text-lg text-text-primary">
+                <Text weight="semibold" className="text-body text-text-primary">
                   {stat.count}
                 </Text>
               </View>
 
-              <Text className="text-text-primary text-sm mt-2">
+              <Text className="text-text-primary text-caption mt-2">
                 {stat.label}
               </Text>
             </Pressable>

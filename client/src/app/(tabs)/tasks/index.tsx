@@ -19,14 +19,11 @@ export default function Tasks() {
       <SafeAreaView className="flex-1 bg-bg">
         <View className="flex-1 p-4">
           <AddButton />
-          <Text weight="bold" className="text-5xl tracking-widest">
+          <Text weight="bold" className="text-display">
             Tasks
           </Text>
           <Input placeholder="Search tasks" className="mt-4" icon={Search} />
           <View className="mt-12" />
-          <Button onPress={() => toast("ASD")} variant="primary">
-            <Text>Popup</Text>
-          </Button>
         </View>
       </SafeAreaView>
     </TouchableWithoutFeedback>

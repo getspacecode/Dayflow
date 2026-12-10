@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { View, Pressable, ScrollView } from "react-native";
+import { View, Pressable, ScrollView, useColorScheme } from "react-native";
 import { Calendar, ChevronRight, ChevronLeft } from "lucide-react-native";
 import Text from "./Text";
 import Popup from "./Popup";
+import { getColor } from "@/data/colors";
 
 interface DateTimePickerProps {
   date: Date;
@@ -19,7 +20,11 @@ export default function DateTimePicker({
   label = "Date & Time",
 }: DateTimePickerProps) {
   const [isVisible, setIsVisible] = useState(false);
-
+  const theme = useColorScheme();
+  const isDark = theme === "dark";
+  const chevronColor = getColor("textSecondary", isDark);
+  const accent = getColor("accent", isDark);
+  const textPrimary = getColor("textPrimary", isDark);
   // Store date, hour, and minute separately to prevent state fighting
   const [tempDate, setTempDate] = useState(date);
   const [selectedHour, setSelectedHour] = useState(date.getHours());
@@ -91,14 +96,14 @@ export default function DateTimePicker({
         className="flex-row items-center justify-between active:opacity-60"
       >
         <View className="flex-row items-center gap-3">
-          <Calendar size={20} color="#9CA3AF" />
+          <Calendar size={20} color={chevronColor} />
           <Text className="text-text-primary text-base">{label}</Text>
         </View>
         <View className="flex-row items-center gap-2">
           <Text className="text-text-secondary text-base">
             {formatDate(date)}
           </Text>
-          <ChevronRight size={20} color="#6B7280" />
+          <ChevronRight size={20} color={chevronColor} />
         </View>
       </Pressable>
 
@@ -116,7 +121,7 @@ export default function DateTimePicker({
               onPress={handlePrevMonth}
               className="p-2 active:opacity-60"
             >
-              <ChevronLeft size={20} color="#9CA3AF" />
+              <ChevronLeft size={20} color={chevronColor} />
             </Pressable>
             <Text weight="semibold" className="text-text-primary">
               {tempDate.toLocaleDateString("en-US", {
@@ -128,7 +133,7 @@ export default function DateTimePicker({
               onPress={handleNextMonth}
               className="p-2 active:opacity-60"
             >
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={chevronColor} />
             </Pressable>
           </View>
 
@@ -169,24 +174,20 @@ export default function DateTimePicker({
                       borderRadius: 16,
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: isSelected
-                        ? "#6366F1"
-                        : isToday
-                          ? "#1A1A1F"
-                          : "transparent",
+                      backgroundColor: isSelected ? accent : "transparent",
                       borderWidth: isToday && !isSelected ? 1 : 0,
-                      borderColor: "#2A2A33",
+                      borderColor: accent,
                     }}
                   >
                     <Text
+                      className="text-caption"
+                      weight={isSelected ? "bold" : "regular"}
                       style={{
-                        fontSize: 14,
                         color: isSelected
                           ? "#FFFFFF"
                           : isToday
-                            ? "#6366F1"
-                            : "#F9FAFB",
-                        fontWeight: isSelected ? "bold" : "normal",
+                            ? accent
+                            : textPrimary,
                       }}
                     >
                       {day}

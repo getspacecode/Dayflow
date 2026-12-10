@@ -62,7 +62,7 @@ export default function Login() {
       <SafeAreaView className="flex-1 bg-bg">
         <View className="p-6 flex-1">
           <LoginCanvas />
-          <Text className="mt-10 font-extrabold text-4xl w-5/6 text-text-primary">
+          <Text weight="bold" className="mt-10 text-display w-5/6 text-text-primary">
             Know what today looks like.
           </Text>
 

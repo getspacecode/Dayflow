@@ -15,7 +15,7 @@ export default function AddArea() {
   const [name, setName] = useState("");
   const [color, setColor] = useState("#6366F1");
   const [selectedIcon, setSelectedIcon] = useState<IconData>(projectIcons[0]);
-  const { mutate: createArea, error, isPending } = useArea.store();
+  const { mutate: createArea, error, isPending } = useArea.useStore();
   if (error) console.error(error);
   return (
     <SafeAreaView className="flex-1 bg-bg">
@@ -35,7 +35,8 @@ export default function AddArea() {
             placeholder="Name (e.g. Work, Fitness)"
             value={name}
             onChangeText={setName}
-            textClassName="text-lg font-semibold"
+            textClassName="text-h2"
+            weight="semibold"
           />
         </View>
 

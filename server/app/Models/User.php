@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -16,7 +17,6 @@ use Laravel\Sanctum\NewAccessToken;
 
 /**
  * @mixin Builder<User>
- *
  * @method static Builder<User> query()
  * @method static Builder<User> where(string|array|\Closure $column, mixed $operator = null, mixed $value = null, string $boolean = 'and')
  * @method static User|null find(mixed $id, array|string $columns = ['*'])
@@ -24,8 +24,8 @@ use Laravel\Sanctum\NewAccessToken;
  * @method static User|null first(array|string $columns = ['*'])
  * @method static User create(array $attributes = [])
  * @method static Builder<User> orderBy(string $column, string $direction = 'asc')
- *
  * @method NewAccessToken createToken(string $name, array $abilities = ['*'], ?\DateTimeInterface $expiresAt = null)
+ * @mixin IdeHelperUser
  */
 #[Fillable(['name', 'email', 'password', 'profile_photo_path'])]
 #[Hidden(['password', 'remember_token'])]
@@ -45,9 +45,21 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
     ];
-    public function areas()
+    public function areas(): HasMany
     {
         return $this->hasMany(Area::class, 'user_id');
+    }
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
+    }
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
     }
     protected function casts(): array
     {

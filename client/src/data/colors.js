@@ -1,6 +1,14 @@
 // src/app/data/colors.js
+const ACCENTS = {
+  indigo: { light: "#6366F1", dark: "#818CF8" },
+  pink: { light: "#EC4899", dark: "#F472B6" },
+  green: { light: "#10B981", dark: "#34D399" },
+  amber: { light: "#F59E0B", dark: "#FBBF24" },
+  cyan: { light: "#06B6D4", dark: "#22D3EE" },
+  violet: { light: "#8B5CF6", dark: "#A78BFA" },
+};
 
-const palette = {
+export const palette = {
   light: {
     bg: "#FAFAFA",
     surface: "#FFFFFF",
@@ -41,6 +49,25 @@ const palette = {
     success: "#34D399",
     warning: "#FBBF24",
     danger: "#F87171",
+    // Static colors (same in both themes)
+    p0: "#EF4444",
+    p1: "#F59E0B",
+    p2: "#3B82F6",
+    p3: "#9CA3AF",
+    task: "#6366F1",
+    event: "#10B981",
+    reminder: "#F59E0B",
+    habit: "#EC4899",
+    note: "#06B6D4",
+    goal: "#8B5CF6",
+    proj1: "#6366F1",
+    proj2: "#EC4899",
+    proj3: "#10B981",
+    proj4: "#F59E0B",
+    proj5: "#EF4444",
+    proj6: "#06B6D4",
+    proj7: "#8B5CF6",
+    proj8: "#84CC16",
   },
 };
 
@@ -78,11 +105,11 @@ const cssVariables = {
   },
 };
 
-function getColor(colorName, isDark) {
+export function getColor(colorName, isDark) {
   if (isDark && colorName in palette.dark) {
     return palette.dark[colorName];
   }
-  return palette.light[colorName] || palette.static?.[colorName] || "#000000";
+  return palette.light[colorName] || "#000000";
 }
 export function withOpacity(hex, opacity) {
   const clean = hex.replace("#", "");
@@ -96,4 +123,6 @@ module.exports = {
   cssVariables,
   getColor,
   withOpacity,
+  hexToRgb, // new
+  ACCENTS, // new
 };

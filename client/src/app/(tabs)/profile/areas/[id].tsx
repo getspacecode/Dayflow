@@ -1,4 +1,4 @@
-import { useArea } from "@/api/area";
+import { AreaTask, useArea } from "@/api/area";
 import BackButton from "@/components/core/BackButton";
 import ColorPicker from "@/components/ui/ColorPicker";
 import EditButton from "@/components/ui/EditButton";
@@ -7,14 +7,52 @@ import IconPicker from "@/components/ui/IconPicker";
 import Input from "@/components/ui/Input";
 import MoreButton from "@/components/ui/MoreButton";
 import { closePopups } from "@/components/ui/PopupButton";
+import SegmentedProgress from "@/components/ui/SegmentedProgress";
 import Text from "@/components/ui/Text";
-import { withOpacity } from "@/data/colors";
+import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { TrashIcon } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Pressable, useColorScheme, View } from "react-native";
+import { Check, Folder, TrashIcon } from "lucide-react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  useColorScheme,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+function formatDue(dueAt: string | null) {
+  if (!dueAt) return "No date";
+  return new Date(dueAt).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function AreaTaskRow({ task, color }: { task: AreaTask; color: string }) {
+  return (
+    <View className="p-4 rounded-2xl border border-border bg-surface flex-row items-center gap-3">
+      <View
+        style={
+          task.completed
+            ? { backgroundColor: color }
+            : undefined
+        }
+        className="w-6 h-6 rounded-full border-2 items-center justify-center border-border"
+      >
+        {task.completed && <Check size={14} color="#fff" />}
+      </View>
+      <View className="flex-1">
+        <Text className="text-body">{task.title}</Text>
+        <Text className="text-text-secondary text-caption mt-1">
+          {formatDue(task.dueAt)}
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 export default function Area() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,27 +61,35 @@ export default function Area() {
     mutate: updateArea,
     error: updateError,
     isPending: updating,
-  } = useArea.update(id);
-  const { data, error } = useArea.one(id);
+  } = useArea.useUpdate(id);
+  const { data, error, isLoading } = useArea.useOne(id);
   const {
     mutate: deleteArea,
     error: deleteError,
     isPending: deleting,
-  } = useArea.destroy(id);
-  const [updateData, setUpdateData] = useState({
-    name: data?.name,
-    color: data?.color,
-    icon: data?.icon,
-  });
-  useEffect(() => {
-    if (data) {
-      setUpdateData({ name: data.name, color: data.color, icon: data.icon });
-    }
-  }, [data]);
-  const Icon = projectIcons.find((i) => i.id == data?.icon)?.icon;
+  } = useArea.useDestroy(id);
+  const [draft, setDraft] = useState<{
+    name?: string;
+    color?: string;
+    icon?: string;
+  }>({});
+  const updateData = {
+    name: draft.name ?? data?.name,
+    color: draft.color ?? data?.color,
+    icon: draft.icon ?? data?.icon,
+  };
+
+  const Icon = projectIcons.find((i) => i.id === data?.icon)?.icon ?? Folder;
+  const projects = data?.projects ?? [];
+  const tasks = data?.tasks ?? [];
+  const openItems = data?.openItemsCount ?? 0;
+  const projectsCount = data?.projectsCount ?? projects.length;
+  const subtitle = `${projectsCount} ${projectsCount === 1 ? "project" : "projects"}, ${openItems} open ${openItems === 1 ? "item" : "items"}`;
+
   if (error) console.error(error);
   if (deleteError) console.error(deleteError);
   if (updateError) console.error(updateError);
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="flex-1 p-4">
@@ -53,16 +99,16 @@ export default function Area() {
             <Group>
               <Input
                 value={updateData?.name}
-                onChangeText={(e) => setUpdateData({ ...updateData, name: e })}
+                onChangeText={(e) => setDraft({ ...draft, name: e })}
               />
               <ColorPicker
                 color={updateData.color ?? "#ffffff"}
-                onSelect={(v) => setUpdateData({ ...updateData, color: v })}
+                onSelect={(v) => setDraft({ ...draft, color: v })}
               />
               <IconPicker
-                onSelect={(v) => setUpdateData({ ...updateData, icon: v.id })}
+                onSelect={(v) => setDraft({ ...draft, icon: v.id })}
                 selectedIcon={
-                  projectIcons.find((i) => i.id == updateData.icon) ??
+                  projectIcons.find((i) => i.id === updateData.icon) ??
                   projectIcons[0]
                 }
               />
@@ -97,31 +143,104 @@ export default function Area() {
               >
                 <TrashIcon
                   size={12}
-                  color={theme == "dark" ? "#f87171" : "#ef4444"}
+                  color={getColor("danger", theme === "dark")}
                 />
-                <Text className=" text-danger">Delete</Text>
-              </Pressable>
-              <Pressable>
-                <Text>asd</Text>
+                <Text className="text-danger">Delete</Text>
               </Pressable>
             </Group>
           </MoreButton>
         </View>
-        <View className="mt-16">
-          <View className="flex-row gap-3 items-center">
-            <View
-              style={{
-                backgroundColor: withOpacity(data?.color ?? "#ffffff", 0.2),
-              }}
-              className="self-start rounded-md p-2"
-            >
-              {Icon && <Icon color={data?.color} size={48} />}
+
+        {isLoading || !data ? (
+          <ActivityIndicator className="mt-24" />
+        ) : (
+          <ScrollView
+            className="mt-16"
+            contentContainerStyle={{ paddingBottom: 48 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <View className="flex-row gap-4 items-center">
+              <View
+                style={{ backgroundColor: withOpacity(data.color, 0.2) }}
+                className="self-start rounded-2xl p-3"
+              >
+                <Icon color={data.color} size={36} />
+              </View>
+              <Text weight="bold" className="text-display">
+                {data.name}
+              </Text>
             </View>
-            <Text weight="bold" className="text-6xl">
-              {data?.name}
+            <Text className="text-text-secondary text-body mt-3">
+              {subtitle}
             </Text>
-          </View>
-        </View>
+
+            {projects.length > 0 && (
+              <View className="mt-8">
+                <Text weight="semibold" className="text-h1 mb-3">
+                  Projects
+                </Text>
+                <View className="gap-3">
+                  {projects.map((project) => (
+                    <View
+                      key={project.id}
+                      className="rounded-2xl border border-border bg-surface p-4"
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <View className="flex-row items-center gap-3 flex-1">
+                          <View
+                            className="w-1.5 h-6 rounded-full"
+                            style={{ backgroundColor: project.color }}
+                          />
+                          <Text weight="semibold" className="text-body flex-1">
+                            {project.title}
+                          </Text>
+                        </View>
+                        <Text className="text-text-secondary text-caption">
+                          {project.areaName ?? data.name}
+                        </Text>
+                      </View>
+                      <View className="mt-4">
+                        <SegmentedProgress
+                          value={project.done ?? 0}
+                          total={project.total ?? 0}
+                          color={project.color}
+                        />
+                      </View>
+                      <Text className="text-text-secondary text-caption mt-2 text-right">
+                        {project.done ?? 0} of {project.total ?? 0} done
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {tasks.length > 0 && (
+              <View className="mt-8">
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text weight="semibold" className="text-h1">
+                    Not in a project
+                  </Text>
+                  <Text
+                    weight="semibold"
+                    className="text-text-secondary text-caption"
+                  >
+                    {tasks.length}
+                  </Text>
+                </View>
+                <View className="gap-3">
+                  {tasks.map((task) => (
+                    <AreaTaskRow
+                      key={task.id}
+                      task={task}
+                      color={data.color}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+          </ScrollView>
+        )}
       </View>
     </SafeAreaView>
   );

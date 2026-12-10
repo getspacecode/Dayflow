@@ -1,5 +1,8 @@
+import { Area, useArea } from "@/api/area";
 import BackButton from "@/components/core/BackButton";
 import Text from "@/components/ui/Text";
+import { getColor, withOpacity } from "@/data/colors";
+import { projectIcons } from "@/data/icons";
 import { router } from "expo-router";
 import { ChevronRight, Folder, Plus } from "lucide-react-native";
 import {
@@ -9,52 +12,66 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFetch } from "@/data/api";
-import { useArea } from "@/api/area";
-import { projectIcons } from "@/data/icons";
-import { withOpacity } from "@/data/colors";
 
-function Area({
-  name,
-  color,
-  icon,
-  id,
-}: {
-  name: string;
-  color: string;
-  icon: string;
-  id: number;
-}) {
-  const iconData = projectIcons.find((i) => i.id === icon);
-  const Icon = iconData?.icon ?? Folder;
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+function AreaCard({ area }: { area: Area }) {
+  const theme = useColorScheme();
+  const Icon = projectIcons.find((i) => i.id === area.icon)?.icon ?? Folder;
+  const projects = area.projects ?? [];
+  const subtitle = [
+    plural(area.projectsCount ?? projects.length, "project"),
+    `${area.openItemsCount ?? 0} open ${area.openItemsCount === 1 ? "item" : "items"}`,
+  ].join(", ");
 
   return (
     <Pressable
-      onPress={() => router.push(`/(tabs)/profile/areas/${id}`)}
-      className="p-4 active:bg-border border rounded-md flex-row justify-between border-border bg-surface"
+      onPress={() => router.push(`/(tabs)/profile/areas/${area.id}`)}
+      className="p-4 rounded-2xl border border-border bg-surface flex-row items-center justify-between active:opacity-70"
     >
-      <View className="flex-row items-center gap-5">
+      <View className="flex-row items-center gap-4 flex-1">
         <View
-          style={{ backgroundColor: withOpacity(color, 0.2) }}
-          className="p-2 rounded-md"
+          style={{ backgroundColor: withOpacity(area.color, 0.2) }}
+          className="w-14 h-14 rounded-xl items-center justify-center"
         >
-          <Icon size={40} color={color} />
+          <Icon size={28} color={area.color} />
         </View>
-        <Text weight="bold" className="self-start text-xl">
-          {name}
-        </Text>
+        <View className="flex-1">
+          <Text weight="semibold" className="text-h2">
+            {area.name}
+          </Text>
+          <Text className="text-text-secondary text-caption mt-1">
+            {subtitle}
+          </Text>
+        </View>
       </View>
-      <View className="items-center justify-center">
-        <ChevronRight size={20} color={"#6b7280"} />
+      <View className="items-center gap-2">
+        {projects.length > 0 && (
+          <View className="flex-row gap-1">
+            {projects.slice(0, 4).map((project) => (
+              <View
+                key={project.id}
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: project.color }}
+              />
+            ))}
+          </View>
+        )}
+        <ChevronRight
+          size={20}
+          color={getColor("textSecondary", theme === "dark")}
+        />
       </View>
     </Pressable>
   );
 }
+
 export default function Areas() {
   const theme = useColorScheme();
-  const { data: areas } = useArea.all();
-  console.log("AREAS RAW:", JSON.stringify(areas, null, 2));
-  console.log("AREAS TYPE:", typeof areas, "IS ARRAY:", Array.isArray(areas));
+  const { data: areas, isLoading } = useArea.useAll();
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="p-4 flex-1">
@@ -64,25 +81,28 @@ export default function Areas() {
           onPress={() => router.push("/(modals)/add-area")}
           className="absolute top-0 right-6 border p-2 border-border bg-surface rounded-full active:opacity-60"
         >
-          <Plus color={theme === "dark" ? "#fff" : "#000"} size={20} />
+          <Plus color={getColor("textPrimary", theme === "dark")} size={20} />
         </Pressable>
 
         <View className="mt-12">
-          <Text weight="bold" className="text-3xl">
+          <Text weight="bold" className="text-display">
             Areas
           </Text>
         </View>
-        <View className="gap-3 mt-6">
-          {areas?.map((a) => (
-            <Area
-              name={a.name}
-              color={a.color}
-              icon={a.icon}
-              id={a.id ?? 0}
-              key={a.id}
-            />
-          ))}
-        </View>
+
+        {isLoading ? (
+          <ActivityIndicator className="mt-10" />
+        ) : (
+          <View className="gap-3 mt-6">
+            {areas?.length ? (
+              areas.map((area) => <AreaCard key={area.id} area={area} />)
+            ) : (
+              <Text className="text-text-secondary text-body text-center mt-10">
+                No areas yet.
+              </Text>
+            )}
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );

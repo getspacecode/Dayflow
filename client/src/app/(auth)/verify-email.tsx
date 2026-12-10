@@ -62,7 +62,10 @@ export default function VerifyEmail() {
         <View className="mt-10 flex flex-col items-center">
           <VerifyEmailCanvas />
 
-          <Text className="font-extrabold text-3xl mt-6 text-center text-text-primary">
+          <Text
+            weight="semibold"
+            className="text-h1 mt-6 text-center text-text-primary"
+          >
             Check your inbox
           </Text>
 

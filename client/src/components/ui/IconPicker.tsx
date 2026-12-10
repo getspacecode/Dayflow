@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { View, Pressable, ScrollView } from "react-native";
+import { View, Pressable, ScrollView, useColorScheme } from "react-native";
 import { ChevronRight, LayoutGrid } from "lucide-react-native";
 import Text from "./Text";
 import Popup from "./Popup";
 import { projectIcons, IconData } from "@/data/icons";
+import { getColor } from "@/data/colors";
 
 interface IconPickerProps {
   selectedIcon: IconData;
@@ -20,7 +21,10 @@ export default function IconPicker({
     onSelect(icon);
     setIsVisible(false);
   };
-
+  const theme = useColorScheme();
+  const isDark = theme === "dark";
+  const chevronColor = getColor("textSecondary", isDark);
+  const accent = getColor("accent", isDark);
   return (
     <>
       {/* Trigger Row */}
@@ -29,10 +33,10 @@ export default function IconPicker({
         className="flex-row items-center justify-between active:opacity-60"
       >
         <View className="flex-row items-center gap-3">
-          <selectedIcon.icon size={20} color="#9CA3AF" />
+          <selectedIcon.icon size={20} color={chevronColor} />
           <Text className="text-text-primary text-base">Icon</Text>
         </View>
-        <ChevronRight size={20} color="#6B7280" />
+        <ChevronRight size={20} color={chevronColor} />
       </Pressable>
 
       {/* Popup */}
@@ -62,7 +66,10 @@ export default function IconPicker({
                       : "bg-surface border-border active:bg-border/50"
                   }`}
                 >
-                  <Icon size={24} color={isSelected ? "#6366F1" : "#9CA3AF"} />
+                  <Icon
+                    size={24}
+                    color={isSelected ? accent : chevronColor}
+                  />
                 </Pressable>
               );
             })}

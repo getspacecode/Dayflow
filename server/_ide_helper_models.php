@@ -14,78 +14,78 @@
 namespace App\Models{
 /**
  * @property int $id
- * @property string $title
+ * @property string $name
+ * @property string $color
+ * @property string $icon
  * @property string $user_id
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Task> $tasks
- * @property-read int|null $tasks_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Project> $projects
+ * @property-read int|null $projects_count
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereColor($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereIcon($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Area whereUserId($value)
+ * @mixin \Eloquent
+ */
+	#[\AllowDynamicProperties]
+	class IdeHelperArea {}
+}
+
+namespace App\Models{
+/**
+ * @property string $id
+ * @property string $user_id
+ * @property int $area_id
+ * @property string $title
+ * @property string|null $desc
+ * @property string $color
+ * @property string $icon
+ * @property string $status
+ * @property \Illuminate\Support\Carbon $start_at
+ * @property \Illuminate\Support\Carbon $due_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Models\Area $area
+ * @property-read \App\Models\User $user
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereAreaId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereColor($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereDesc($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereDueAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereIcon($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereStartAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereStatus($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereTitle($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereUpdatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Project whereUserId($value)
+ * @mixin \Eloquent
  */
-	class Project extends \Eloquent {}
+	#[\AllowDynamicProperties]
+	class IdeHelperProject {}
 }
 
 namespace App\Models{
 /**
- * @property int $id
- * @property string $title
- * @property string $note
- * @property string $date
- * @property int $priority
- * @property int $projects_id
- * @property string $due
- * @property int $remind_offset
- * @property string $repeat
- * @property string $user_id
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read \App\Models\Project|null $project
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereDue($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereNote($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task wherePriority($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereProjectsId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereRemindOffset($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereRepeat($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereTitle($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|Task whereUserId($value)
- */
-	class Task extends \Eloquent {}
-}
-
-namespace App\Models{
-/**
- * @property int $id
- * @property string $tag
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags whereTag($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|TaskTags whereUpdatedAt($value)
- */
-	class TaskTags extends \Eloquent {}
-}
-
-namespace App\Models{
-/**
- * @property int $id
+ * @mixin Builder<User>
+ * @method static Builder<User> query()
+ * @method static Builder<User> where(string|array|\Closure $column, mixed $operator = null, mixed $value = null, string $boolean = 'and')
+ * @method static User|null find(mixed $id, array|string $columns = ['*'])
+ * @method static User findOrFail(mixed $id, array|string $columns = ['*'])
+ * @method static User|null first(array|string $columns = ['*'])
+ * @method static User create(array $attributes = [])
+ * @method static Builder<User> orderBy(string $column, string $direction = 'asc')
+ * @method NewAccessToken createToken(string $name, array $abilities = ['*'], ?\DateTimeInterface $expiresAt = null)
  * @property string $name
  * @property string $email
  * @property \Illuminate\Support\Carbon|null $email_verified_at
@@ -94,14 +94,18 @@ namespace App\Models{
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property string|null $profile_photo_path
+ * @property string $id
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Area> $areas
+ * @property-read int|null $areas_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
  * @property-read int|null $notifications_count
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Project> $projects
+ * @property-read int|null $projects_count
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \Laravel\Sanctum\PersonalAccessToken> $tokens
  * @property-read int|null $tokens_count
  * @method static \Database\Factories\UserFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|User query()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereCreatedAt($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmail($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereEmailVerifiedAt($value)
@@ -111,7 +115,9 @@ namespace App\Models{
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereProfilePhotoPath($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereRememberToken($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|User whereUpdatedAt($value)
+ * @mixin \Eloquent
  */
-	class User extends \Eloquent {}
+	#[\AllowDynamicProperties]
+	class IdeHelperUser {}
 }
 

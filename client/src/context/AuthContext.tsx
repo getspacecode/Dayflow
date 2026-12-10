@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { AuthUser } from "@/types/auth";
-import { getMe, logoutUser } from "@/api/auth";
+import { AuthUser, getMe, logoutUser } from "@/api/auth";
 
 interface AuthContextType {
   user: AuthUser | null;

@@ -61,7 +61,7 @@ export default function ForgotPassword() {
           <BackButton />
 
           <View className="mt-20 flex flex-col gap-2">
-            <Text className="font-extrabold text-4xl text-text-primary">
+            <Text weight="bold" className="text-display text-text-primary">
               Reset your password
             </Text>
             <Text className="text-text-secondary text-base mt-2">

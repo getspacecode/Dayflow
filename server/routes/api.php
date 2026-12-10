@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\AreaController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\TagsController;
+use App\Http\Controllers\TasksController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -24,4 +27,13 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/areas/count', [AreaController::class, 'count']);
     Route::apiResource('areas', AreaController::class);
+});
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('projects', ProjectController::class);
+});
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('tags', TagsController::class);
+});
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('tasks', TasksController::class);
 });

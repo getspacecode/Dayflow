@@ -4,14 +4,8 @@ import PopupButton from "./PopupButton";
 
 export default function EditButton({
   children,
-  className,
 }: {
   children: React.ReactNode;
-  className: string;
 }) {
-  return (
-    <PopupButton className={className} icon={Pencil}>
-      {children}
-    </PopupButton>
-  );
+  return <PopupButton icon={Pencil}>{children}</PopupButton>;
 }

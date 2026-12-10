@@ -10,6 +10,7 @@ interface PopupProps {
   title: string;
   icon?: LucideIcon;
   children: React.ReactNode;
+  className?: string;
 }
 
 export default function Popup({
@@ -18,6 +19,7 @@ export default function Popup({
   title,
   icon: Icon,
   children,
+  className,
 }: PopupProps) {
   return (
     <Modal
@@ -49,7 +51,7 @@ export default function Popup({
               </View>
 
               {/* Content */}
-              <View>{children}</View>
+              <View className={className}>{children}</View>
             </View>
           </TouchableWithoutFeedback>
         </View>

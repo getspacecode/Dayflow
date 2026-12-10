@@ -95,7 +95,7 @@ export default function Chips({
           icon={item.icon}
           colorDot={item.colorDot}
           selected={selectedId === item.id}
-          onPress={() => onSelect(item.id)}
+          onPress={() => onSelect?.(item.id)}
         />
       ))}
     </View>
@@ -117,7 +117,7 @@ export default function Chips({
               icon={item.icon}
               colorDot={item.colorDot}
               selected={selectedId === item.id}
-              onPress={() => onSelect(item.id)}
+              onPress={() => onSelect?.(item.id)}
             />
           ))}
         </View>

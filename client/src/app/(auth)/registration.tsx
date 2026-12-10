@@ -109,7 +109,9 @@ export default function Registration() {
           <BackButton />
 
           <View className="flex flex-col gap-2 mt-14">
-            <Text className="font-extrabold text-4xl">Create your account</Text>
+            <Text weight="bold" className="text-display">
+              Create your account
+            </Text>
             <Text className="text-text-secondary text-lg">
               Your items stay private. No ads, ever.
             </Text>

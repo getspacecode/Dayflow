@@ -6,7 +6,7 @@ export default function ProfilePictureGenerator({ name }: { name: string }) {
   return (
     <View className="p-6 rounded-full bg-border justify-center self-start flex-row">
       {firstTwoLetters.map((l) => (
-        <Text key={l} weight="bold" className="text-3xl">
+        <Text key={l} weight="bold" className="text-display">
           {l.toUpperCase()}
         </Text>
       ))}
