@@ -38,7 +38,7 @@ export default function Popup({
               <View className="flex-row justify-between items-center mb-4">
                 <View className="flex-row items-center gap-2">
                   {Icon && <Icon size={20} color="#9CA3AF" />}
-                  <Text weight="bold" className="text-xl text-text-primary">
+                  <Text weight="bold" className="text-h2 text-text-primary">
                     {title}
                   </Text>
                 </View>

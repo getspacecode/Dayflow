@@ -123,6 +123,6 @@ module.exports = {
   cssVariables,
   getColor,
   withOpacity,
-  hexToRgb, // new
-  ACCENTS, // new
+  hexToRgb,
+  ACCENTS,
 };

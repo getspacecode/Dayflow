@@ -8,9 +8,23 @@ import {
   View,
 } from "react-native";
 import Text from "./Text";
-import { Project, useProjects } from "@/api/project";
+import { Project } from "@/api/project";
 import { ChevronRight, Folder } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
+import { gql, useQuery } from "urql";
+import { useFocusRefresh } from "@/hooks/useFocusRefresh";
+
+const ProjectsOptionsQuery = gql`
+  query ProjectOptions {
+    projects {
+      id
+      title
+      color
+    }
+  }
+`;
+
+type ProjectOptionsData = { projects: Project[] };
 const ChooseProjectModal = ({
   data,
   visible,
@@ -89,28 +103,35 @@ export default function ProjectSelector({
 }: {
   onSelect: (p: string | null) => void;
 }) {
-  const { data, error, isLoading } = useProjects.useAll();
+  const [{ data, error, fetching }, reexecute] = useQuery<
+    ProjectOptionsData
+  >({
+    query: ProjectsOptionsQuery,
+    requestPolicy: "network-only",
+  });
+  useFocusRefresh(reexecute);
+  const projects = data?.projects;
   const [popup, setPopup] = useState(false);
   const theme = useColorScheme();
   const iconColor = theme === "dark" ? "#9ca3af" : "#6b7280";
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const initialized = useRef(false);
   useEffect(() => {
-    if (!initialized.current && data?.length) {
+    if (!initialized.current && projects?.length) {
       initialized.current = true;
-      setSelectedProject(data[0]);
-      if (data[0]?.id !== undefined) {
-        onSelect(data[0].id);
+      setSelectedProject(projects[0]);
+      if (projects[0]?.id !== undefined) {
+        onSelect(projects[0].id);
       }
     }
-  }, [data, onSelect]);
+  }, [projects, onSelect]);
 
-  if (isLoading) return <ActivityIndicator />;
+  if (fetching && !projects) return <ActivityIndicator />;
   if (error) {
     console.error(error);
     return null;
   }
-  if (!data) return null;
+  if (!projects) return null;
   return (
     <View className="flex-row items-center justify-between">
       <View className="flex-row gap-2 items-center">
@@ -129,7 +150,7 @@ export default function ProjectSelector({
               borderRadius: 4,
             }}
           />
-          <Text weight="semibold" className="text-text-secondary text-sm">
+          <Text weight="semibold" className="text-text-secondary text-caption">
             {selectedProject?.title ?? "None"}
           </Text>
         </Pressable>
@@ -146,7 +167,7 @@ export default function ProjectSelector({
           }
         }}
         visible={popup}
-        data={data}
+        data={projects}
         onClose={() => setPopup(false)}
       />
     </View>

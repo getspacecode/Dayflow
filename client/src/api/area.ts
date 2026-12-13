@@ -1,7 +1,3 @@
-import { useFetch, useMutate } from "@/data/api";
-
-const key = "areas";
-
 export interface AreaProject {
   id: string;
   title: string;
@@ -12,67 +8,19 @@ export interface AreaProject {
 }
 
 export interface AreaTask {
-  id: number;
+  id: string;
   title: string;
   dueAt: string | null;
   completed: boolean;
 }
 
 export interface Area {
-  id?: number;
+  id?: string;
   name: string;
   color: string;
   icon: string;
   projectsCount?: number;
   openItemsCount?: number;
   projects?: AreaProject[];
-  tasks?: AreaTask[];
-  created_at?: string;
-  updated_at?: string;
+  unprojectedTasks?: AreaTask[];
 }
-
-export const useArea = {
-  useAll: () => {
-    return useFetch<Area[]>({
-      endpoint: "/areas",
-      key: [key],
-      options: {
-        staleTime: 0,
-        refetchOnMount: "always",
-      },
-    });
-  },
-  useOne: (id: string) => {
-    return useFetch<Area>({
-      endpoint: `/areas/${id}`,
-      key: [key, id],
-    });
-  },
-  useStore: () => {
-    return useMutate({
-      endpoint: `/areas`,
-      method: "POST",
-      invalidateKeys: [key],
-    });
-  },
-  useDestroy: (id: string) => {
-    return useMutate({
-      endpoint: `/areas/${id}`,
-      method: "DELETE",
-      invalidateKeys: [key, id],
-    });
-  },
-  useUpdate: (id: string) => {
-    return useMutate({
-      endpoint: `/areas/${id}`,
-      method: "PATCH",
-      invalidateKeys: [key, id],
-    });
-  },
-  useCount: () => {
-    return useFetch<{ count: number }>({
-      endpoint: "/areas/count",
-      key: [key, "count"],
-    });
-  },
-};

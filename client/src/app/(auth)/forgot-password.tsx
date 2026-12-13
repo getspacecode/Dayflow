@@ -1,6 +1,6 @@
-import Input from "@/components/ui/Input";
-import Text from "@/components/ui/Text";
-import BackButton from "@/components/core/BackButton";
+import Input from "@/components/common/Input";
+import Text from "@/components/common/Text";
+import BackButton from "@/components/layout/BackButton";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import { Mail } from "lucide-react-native";
@@ -14,8 +14,18 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { z } from "zod";
-import { auth } from "@/api/auth";
+import { gql, useMutation } from "urql";
+
+const ForgotPasswordDocument = gql`
+  mutation ForgotPassword($email: String!) {
+    forgotPassword(email: $email)
+  }
+`;
+
+type ForgotPasswordData = { forgotPassword: string };
+type ForgotPasswordVars = { email: string };
 
 const resetPasswordSchema = z.object({
   email: z.email("Please enter a valid email address."),
@@ -24,11 +34,10 @@ const resetPasswordSchema = z.object({
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
 
 export default function ForgotPassword() {
-  const {
-    mutateAsync: forgotPassword,
-    isPending: isLoading,
-    error,
-  } = auth.useForgotPassword();
+  const [{ fetching: isLoading, error }, forgotPassword] = useMutation<
+    ForgotPasswordData,
+    ForgotPasswordVars
+  >(ForgotPasswordDocument);
 
   const {
     control,
@@ -42,7 +51,8 @@ export default function ForgotPassword() {
 
   const onSubmit = async (data: ResetPasswordForm) => {
     try {
-      await forgotPassword({ email: data.email });
+      const result = await forgotPassword({ email: data.email });
+      if (result.error) throw result.error;
 
       Alert.alert(
         "Check your inbox",
@@ -57,28 +67,34 @@ export default function ForgotPassword() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView className="bg-bg flex-1">
-        <View className="p-6 flex-1">
+        <View className="p-4 flex-1">
           <BackButton />
 
-          <View className="mt-20 flex flex-col gap-2">
+          <Animated.View
+            entering={FadeInDown.duration(400)}
+            className="mt-14 flex flex-col gap-2"
+          >
             <Text weight="bold" className="text-display text-text-primary">
               Reset your password
             </Text>
-            <Text className="text-text-secondary text-base mt-2">
+            <Text className="text-text-secondary text-body mt-2">
               Enter the email you signed up with and we will send you a link to
               set a new password.
             </Text>
-          </View>
+          </Animated.View>
 
           {error && (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
-              <Text className="text-danger text-sm font-medium">
+              <Text className="text-danger text-caption font-medium">
                 {error.message}
               </Text>
             </View>
           )}
 
-          <View className="mt-8 flex flex-col gap-4">
+          <Animated.View
+            entering={FadeInDown.delay(100).duration(400)}
+            className="mt-8 flex flex-col gap-4"
+          >
             <View>
               <Controller
                 control={control}
@@ -95,7 +111,7 @@ export default function ForgotPassword() {
                 )}
               />
               {errors.email && (
-                <Text className="text-danger text-sm mt-1 ml-2">
+                <Text className="text-danger text-caption mt-1 ml-2">
                   {errors.email.message}
                 </Text>
               )}
@@ -111,20 +127,20 @@ export default function ForgotPassword() {
               {isLoading && (
                 <ActivityIndicator color="#FFFFFF" className="mr-2" />
               )}
-              <Text className="font-bold text-center text-white text-base">
+              <Text className="font-bold text-center text-white text-body">
                 {isLoading ? "Sending..." : "Send reset link"}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
 
-          <View className="mt-auto pb-4">
+          <Animated.View entering={FadeIn.delay(200)} className="mt-auto pb-4">
             <Text className="text-center text-text-secondary">
               Remembered it?{" "}
               <Link href={"/login"}>
                 <Text className="text-accent font-bold">Log in</Text>
               </Link>
             </Text>
-          </View>
+          </Animated.View>
         </View>
       </SafeAreaView>
     </TouchableWithoutFeedback>

@@ -5,24 +5,46 @@ import {
   View,
 } from "react-native";
 import Text from "./Text";
-import { Area, useArea } from "@/api/area";
+import { Area } from "@/api/area";
 import Popup from "./Popup";
 import { useEffect, useRef, useState } from "react";
+import { gql, useQuery } from "urql";
+import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { projectIcons } from "@/data/icons";
 import { ChevronRight } from "lucide-react-native";
 
+const AreasOptionsQuery = gql`
+  query AreaOptions {
+    areas {
+      id
+      name
+      color
+      icon
+    }
+  }
+`;
+
+type AreaOptionsData = { areas: Area[] };
+
 export default function AreaPicker({
   onSelect,
+  emptyText = "No areas yet — create an area first.",
 }: {
-  onSelect: (id: number) => void;
+  onSelect: (id: string) => void;
+  emptyText?: string;
 }) {
-  const { data, isLoading } = useArea.useAll();
+  const [{ data, fetching }, reexecute] = useQuery<AreaOptionsData>({
+    query: AreasOptionsQuery,
+    requestPolicy: "network-only",
+  });
+  useFocusRefresh(reexecute);
+  const areas = data?.areas;
   const [openPopup, setOpenPopup] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const initialized = useRef(false);
 
   const selectedArea: Area | null =
-    data?.find((a) => a.id === selectedId) ?? data?.[0] ?? null;
+    areas?.find((a) => a.id === selectedId) ?? areas?.[0] ?? null;
 
   useEffect(() => {
     if (!initialized.current && selectedArea?.id !== undefined) {
@@ -34,8 +56,11 @@ export default function AreaPicker({
   const theme = useColorScheme();
   const chevronColor = theme === "dark" ? "#9ca3af" : "#6b7280";
 
-  if (isLoading) return <ActivityIndicator />;
-  if (!data?.length || !selectedArea) return null;
+  if (fetching && !areas) return <ActivityIndicator />;
+  if (!areas?.length || !selectedArea)
+    return (
+      <Text className="text-text-secondary text-body">{emptyText}</Text>
+    );
 
   const SelectedAreaIcon = projectIcons.find(
     (i) => i.id === selectedArea.icon,
@@ -61,7 +86,7 @@ export default function AreaPicker({
         onClose={() => setOpenPopup(false)}
         title="Area"
       >
-        {data.map((a) => {
+        {areas.map((a) => {
           const Icon = projectIcons.find((i) => i.id === a.icon)?.icon;
           const isSelected = selectedArea.id === a.id;
           return (
@@ -71,7 +96,7 @@ export default function AreaPicker({
               onPress={() => {
                 setSelectedId(a.id ?? null);
                 setOpenPopup(false);
-                onSelect(a.id ?? 0);
+                if (a.id) onSelect(a.id);
               }}
               className={`flex-row p-3 justify-between rounded-md items-center active:bg-border border ${isSelected ? "border-accent" : "border-border bg-surface"}`}
             >

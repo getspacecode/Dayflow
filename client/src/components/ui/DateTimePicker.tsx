@@ -97,10 +97,10 @@ export default function DateTimePicker({
       >
         <View className="flex-row items-center gap-3">
           <Calendar size={20} color={chevronColor} />
-          <Text className="text-text-primary text-base">{label}</Text>
+          <Text className="text-text-primary text-body">{label}</Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <Text className="text-text-secondary text-base">
+          <Text className="text-text-secondary text-body">
             {formatDate(date)}
           </Text>
           <ChevronRight size={20} color={chevronColor} />
@@ -144,7 +144,7 @@ export default function DateTimePicker({
                 key={`header-${i}`}
                 className="w-[14.28%] items-center pb-2"
               >
-                <Text className="text-text-secondary text-xs font-bold">
+                <Text className="text-text-secondary text-micro font-bold">
                   {d}
                 </Text>
               </View>
@@ -202,7 +202,7 @@ export default function DateTimePicker({
           <View className="bg-surface rounded-xl border border-border overflow-hidden p-3 gap-4">
             {/* Hours */}
             <View>
-              <Text className="text-text-secondary text-xs font-bold mb-2 ml-1">
+              <Text className="text-text-secondary text-micro font-bold mb-2 ml-1">
                 HOUR
               </Text>
               <ScrollView
@@ -239,7 +239,7 @@ export default function DateTimePicker({
 
             {/* Minutes */}
             <View>
-              <Text className="text-text-secondary text-xs font-bold mb-2 ml-1">
+              <Text className="text-text-secondary text-micro font-bold mb-2 ml-1">
                 MINUTE
               </Text>
               <ScrollView

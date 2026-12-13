@@ -62,7 +62,7 @@ export default function Input({
   return (
     <View
       className={`flex-row border rounded-xl px-4 bg-surface ${
-        multiline ? "min-h-32 pt-3 pb-3 items-start" : "h-14 items-center"
+        multiline ? "min-h-20 pt-3 pb-3 items-start" : "h-11 items-center"
       } ${isFocused ? "border-accent" : "border-border"} ${className || ""}`}
     >
       {Icon && (
@@ -101,7 +101,7 @@ export default function Input({
         // Apply the dynamic text class, then the custom textClassName override
         className={`flex-1 text-text-primary ${dynamicTextClass} ${
           textClassName || ""
-        } ${multiline ? "min-h-28" : "h-full"}`}
+        } ${multiline ? "min-h-14" : "h-full"}`}
       />
 
       {isPassword && !multiline && (

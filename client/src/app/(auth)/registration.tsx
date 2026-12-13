@@ -1,13 +1,9 @@
-import Input from "@/components/ui/Input";
-import Text from "@/components/ui/Text";
-import BackButton from "@/components/core/BackButton";
+import Input from "@/components/common/Input";
+import SocialAuth from "@/components/common/SocialAuth";
+import Text from "@/components/common/Text";
+import BackButton from "@/components/layout/BackButton";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router, useRouter } from "expo-router";
-import {
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  updateProfile,
-} from "firebase/auth";
 import { Lock, Mail, User } from "lucide-react-native";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,9 +15,44 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { z } from "zod";
-import { auth } from "@/api/auth";
+import { gql, useMutation } from "urql";
+import { AuthPayload, saveSession } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
+
+const RegisterDocument = gql`
+  mutation Register(
+    $name: String!
+    $email: String!
+    $password: String!
+    $passwordConfirmation: String!
+  ) {
+    register(
+      name: $name
+      email: $email
+      password: $password
+      passwordConfirmation: $passwordConfirmation
+    ) {
+      token
+      user {
+        id
+        name
+        email
+        email_verified_at
+        profile_photo_path
+      }
+    }
+  }
+`;
+
+type RegisterData = { register: AuthPayload };
+type RegisterVars = {
+  name: string;
+  email: string;
+  password: string;
+  passwordConfirmation: string;
+};
 
 const registerSchema = z.object({
   name: z.string().min(5, "Name must be at least 5 characters"),
@@ -50,25 +81,27 @@ function getBarColor(grade: number, index: number) {
   if (index >= grade) return "bg-border";
   if (grade <= 1) return "bg-danger";
   if (grade === 2) return "bg-warning";
-  if (grade === 3) return "bg-lime-500";
+  if (grade === 3) return "bg-success";
   return "bg-success";
 }
 
 function getStrengthText(grade: number) {
   if (grade === 0) return { text: "", color: "text-text-secondary" };
   if (grade <= 2) return { text: "Weak password.", color: "text-danger" };
-  if (grade === 3) return { text: "Good password.", color: "text-warning" };
+  if (grade === 3)
+    return { text: "Good password.", color: "text-text-secondary" };
   return { text: "Strong password.", color: "text-success" };
 }
 
 export default function Registration() {
-  const { refreshUser } = useAuth();
-  const [passGrade, setPassGrade] = useState<number>(0);
   const {
-    mutateAsync: register,
-    isPending: isLoading,
-    error,
-  } = auth.useRegister();
+    refreshUser,
+  } = useAuth();
+  const [passGrade, setPassGrade] = useState<number>(0);
+  const [{ fetching: isLoading, error }, register] = useMutation<
+    RegisterData,
+    RegisterVars
+  >(RegisterDocument);
   const {
     control,
     handleSubmit,
@@ -85,12 +118,18 @@ export default function Registration() {
 
   const onSubmit = async (data: RegisterForm) => {
     try {
-      await register({
+      const result = await register({
         name: data.name,
         email: data.email,
         password: data.password,
-        password_confirmation: data.password,
+        passwordConfirmation: data.password,
       });
+      if (result.error) throw result.error;
+
+      const payload = result.data?.register;
+      if (payload) {
+        await saveSession(payload.token);
+      }
 
       await refreshUser();
 
@@ -108,24 +147,27 @@ export default function Registration() {
         <View className="p-4 flex-1">
           <BackButton />
 
-          <View className="flex flex-col gap-2 mt-14">
+          <Animated.View entering={FadeInDown.duration(400)} className="flex flex-col gap-2 mt-14">
             <Text weight="bold" className="text-display">
               Create your account
             </Text>
-            <Text className="text-text-secondary text-lg">
+            <Text className="text-text-secondary text-body">
               Your items stay private. No ads, ever.
             </Text>
-          </View>
+          </Animated.View>
 
           {error && (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
-              <Text className="text-danger text-sm font-medium">
+              <Text className="text-danger text-caption font-medium">
                 {error.message}
               </Text>
             </View>
           )}
 
-          <View className="mt-6 flex flex-col gap-4">
+          <Animated.View
+            entering={FadeInDown.delay(100).duration(400)}
+            className="mt-6 flex flex-col gap-4"
+          >
             <View>
               <Controller
                 control={control}
@@ -140,7 +182,7 @@ export default function Registration() {
                 )}
               />
               {errors.name && (
-                <Text className="text-danger text-sm mt-1 ml-2">
+                <Text className="text-danger text-caption mt-1 ml-2">
                   {errors.name.message}
                 </Text>
               )}
@@ -163,7 +205,7 @@ export default function Registration() {
                 )}
               />
               {errors.email && (
-                <Text className="text-danger text-sm mt-1 ml-2">
+                <Text className="text-danger text-caption mt-1 ml-2">
                   {errors.email.message}
                 </Text>
               )}
@@ -201,14 +243,14 @@ export default function Registration() {
                       />
                     ))}
                   </View>
-                  <Text className={`text-sm mt-2 ml-1 ${strengthInfo.color}`}>
+                  <Text className={`text-caption mt-2 ml-1 ${strengthInfo.color}`}>
                     {strengthInfo.text} {currentPassword.length} characters.
                   </Text>
                 </View>
               )}
 
               {errors.password && currentPassword.length > 0 && (
-                <Text className="text-danger text-sm mt-1 ml-2">
+                <Text className="text-danger text-caption mt-1 ml-2">
                   {errors.password.message}
                 </Text>
               )}
@@ -229,16 +271,20 @@ export default function Registration() {
                 {isLoading ? "Creating..." : "Create account"}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
 
-          <View className="mt-auto pb-4">
+          <Animated.View entering={FadeInDown.delay(200).duration(400)}>
+            <SocialAuth />
+          </Animated.View>
+
+          <Animated.View entering={FadeIn.delay(280)} className="mt-auto pb-4">
             <Text className="text-center text-text-secondary">
               Already have an account?{" "}
               <Link href={"/login"}>
                 <Text className="text-accent font-bold">Log in</Text>
               </Link>
             </Text>
-          </View>
+          </Animated.View>
         </View>
       </SafeAreaView>
     </TouchableWithoutFeedback>

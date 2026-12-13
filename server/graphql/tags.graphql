@@ -1,0 +1,14 @@
+extend type Query {
+  "All tags of the currently authenticated user, most recent first."
+  tags: [Tag!]! @guard
+}
+
+extend type Mutation {
+  createTag(name: String!): Tag! @guard
+}
+
+type Tag {
+  id: ID!
+  name: String!
+  taskCount: Int! @count(relation: "tasks")
+}

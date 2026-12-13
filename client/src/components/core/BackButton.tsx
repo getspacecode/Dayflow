@@ -10,7 +10,7 @@ export default function BackButton() {
   return (
     <Pressable
       onPress={() => router.back()}
-      className="absolute top-0 left-6 z-10 p-2 bg-surface rounded-full border border-border shadow-sm active:opacity-50"
+      className="absolute top-0 left-4 z-10 p-2 bg-surface rounded-full border border-border shadow-sm active:opacity-50"
     >
       <ArrowLeft size={24} color={iconColor} />
     </Pressable>

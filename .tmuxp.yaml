@@ -1,0 +1,28 @@
+session_name: dayflow
+
+windows:
+  - window_name: editor
+    layout: even-horizontal
+    panes:
+      - shell_command:
+          - cd client/src
+          - nvim
+      - shell_command:
+          - cd server
+          - nvim
+  - window_name: database
+    panes:
+      - shell_command:
+          - cd db
+          - ./start.sh &
+          - sleep 2
+          - harlequin -a postgres "postgres://dayflow@127.0.0.1:5433/dayflow?sslmode=disable"
+  - window_name: application
+    layout: even-horizontal
+    panes:
+      - shell_command:
+          - cd client
+          - npx expo start
+      - shell_command:
+          - cd server
+          - php artisan serve --host=0.0.0.0

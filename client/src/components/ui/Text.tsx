@@ -65,7 +65,7 @@ export default function Text({ weight, style, className, ...props }: Props) {
     .replace(/\s+/g, " ")
     .trim();
 
-  const mergedClasses = twMerge("text-text-primary", normalized);
+  const mergedClasses = twMerge("text-text-primary text-body", normalized);
 
   return (
     <RNText

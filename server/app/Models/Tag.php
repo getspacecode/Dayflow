@@ -17,4 +17,19 @@ class Tag extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    protected static function booted()
+    {
+        static::creating(function ($tag) {
+            if (is_null($tag->user_id) && auth('sanctum')->check()) {
+                $tag->user_id = auth('sanctum')->id();
+            }
+        });
+
+        static::addGlobalScope('user', function ($query) {
+            if (auth('sanctum')->check()) {
+                $query->where('user_id', auth('sanctum')->id());
+            }
+        });
+    }
 }

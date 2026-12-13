@@ -138,7 +138,7 @@ export default function ColorPicker({ color, onSelect }: ColorPickerProps) {
             className="w-5 h-5 rounded-full border border-border"
             style={{ backgroundColor: color }}
           />
-          <Text className="text-text-primary text-base">Color</Text>
+          <Text className="text-text-primary text-body">Color</Text>
         </View>
         <ChevronRight size={20} color={chevronColor} />
       </Pressable>
@@ -158,7 +158,7 @@ export default function ColorPicker({ color, onSelect }: ColorPickerProps) {
               style={{ backgroundColor: tempColor }}
             />
             <View>
-              <Text weight="bold" className="text-lg text-text-primary">
+              <Text weight="bold" className="text-body text-text-primary">
                 Preview
               </Text>
               <Text className="text-text-secondary">{tempColor}</Text>

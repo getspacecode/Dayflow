@@ -1,0 +1,31 @@
+extend type Query {
+  "The currently authenticated user."
+  me: User @guard
+}
+
+extend type Mutation {
+  register(name: String!, email: String!, password: String!, passwordConfirmation: String!): AuthPayload!
+
+  login(email: String!, password: String!): AuthPayload!
+
+  logout: Boolean! @guard
+
+  resendVerification: Boolean! @guard
+
+  forgotPassword(email: String!): String!
+
+  resetPassword(email: String!, token: String!, password: String!, passwordConfirmation: String!): String!
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  email_verified_at: String
+  profile_photo_path: String
+}

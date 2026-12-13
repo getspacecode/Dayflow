@@ -34,7 +34,7 @@ export default function IconPicker({
       >
         <View className="flex-row items-center gap-3">
           <selectedIcon.icon size={20} color={chevronColor} />
-          <Text className="text-text-primary text-base">Icon</Text>
+          <Text className="text-text-primary text-body">Icon</Text>
         </View>
         <ChevronRight size={20} color={chevronColor} />
       </Pressable>

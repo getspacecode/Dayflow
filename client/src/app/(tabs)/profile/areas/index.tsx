@@ -1,10 +1,12 @@
-import { Area, useArea } from "@/api/area";
-import BackButton from "@/components/core/BackButton";
-import Text from "@/components/ui/Text";
+import { Area } from "@/api/area";
+import BackButton from "@/components/layout/BackButton";
+import Text from "@/components/common/Text";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router } from "expo-router";
 import { ChevronRight, Folder, Plus } from "lucide-react-native";
+import { gql, useQuery } from "urql";
+import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +14,26 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
+const AreasQuery = gql`
+  query AreasList {
+    areas {
+      id
+      name
+      color
+      icon
+      projectsCount
+      openItemsCount
+      projects {
+        id
+        color
+      }
+    }
+  }
+`;
+
+type AreasListData = { areas: Area[] };
 
 function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -70,7 +92,13 @@ function AreaCard({ area }: { area: Area }) {
 
 export default function Areas() {
   const theme = useColorScheme();
-  const { data: areas, isLoading } = useArea.useAll();
+  const [{ data, fetching }, reexecute] = useQuery<AreasListData>({
+    query: AreasQuery,
+    requestPolicy: "network-only",
+  });
+  useFocusRefresh(reexecute);
+  const areas = data?.areas;
+  const isLoading = fetching && !areas;
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
@@ -79,23 +107,30 @@ export default function Areas() {
 
         <Pressable
           onPress={() => router.push("/(modals)/add-area")}
-          className="absolute top-0 right-6 border p-2 border-border bg-surface rounded-full active:opacity-60"
+          className="absolute top-0 right-4 border p-2 border-border bg-surface rounded-full active:opacity-60"
         >
           <Plus color={getColor("textPrimary", theme === "dark")} size={20} />
         </Pressable>
 
-        <View className="mt-12">
+        <Animated.View entering={FadeInDown.duration(400)} className="mt-12">
           <Text weight="bold" className="text-display">
             Areas
           </Text>
-        </View>
+        </Animated.View>
 
         {isLoading ? (
           <ActivityIndicator className="mt-10" />
         ) : (
           <View className="gap-3 mt-6">
             {areas?.length ? (
-              areas.map((area) => <AreaCard key={area.id} area={area} />)
+              areas.map((area, index) => (
+                <Animated.View
+                  key={area.id}
+                  entering={FadeInDown.delay(60 + index * 40).duration(400)}
+                >
+                  <AreaCard area={area} />
+                </Animated.View>
+              ))
             ) : (
               <Text className="text-text-secondary text-body text-center mt-10">
                 No areas yet.

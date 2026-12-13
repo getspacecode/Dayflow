@@ -39,10 +39,10 @@ export default function TimeSelector({
       >
         <View className="flex-row items-center gap-3">
           <Clock size={20} color={iconColor} />
-          <Text className="text-text-primary text-base">Time</Text>
+          <Text className="text-text-primary text-body">Time</Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <Text weight="semibold" className="text-text-secondary text-sm">
+          <Text weight="semibold" className="text-text-secondary text-caption">
             {timeString}
           </Text>
           <ChevronRight size={20} color={iconColor} />
@@ -52,7 +52,7 @@ export default function TimeSelector({
       <Popup visible={open} onClose={() => setOpen(false)} title="Time" icon={Clock}>
         <View className="gap-4 pt-1">
           <View className="bg-surface rounded-xl border border-border p-3">
-            <Text className="text-text-secondary text-xs font-bold mb-2 ml-1">
+            <Text className="text-text-secondary text-micro font-bold mb-2 ml-1">
               HOUR
             </Text>
             <ScrollView
@@ -88,7 +88,7 @@ export default function TimeSelector({
           </View>
 
           <View className="bg-surface rounded-xl border border-border p-3">
-            <Text className="text-text-secondary text-xs font-bold mb-2 ml-1">
+            <Text className="text-text-secondary text-micro font-bold mb-2 ml-1">
               MINUTE
             </Text>
             <ScrollView

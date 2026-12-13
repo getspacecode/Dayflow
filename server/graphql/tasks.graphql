@@ -1,0 +1,17 @@
+extend type Mutation {
+  createTask(title: String!, note: String, dueAt: String!, priority: Int, projectId: ID, areaId: ID, reminder: Int, repeat: String, completed: Boolean, tags: [ID!]): Task! @guard
+}
+
+type Task {
+  id: ID!
+  title: String!
+  note: String
+  dueAt: String @rename(attribute: "due_at")
+  priority: Int!
+  reminder: Int
+  repeat: String
+  completed: Boolean!
+  projectId: ID @rename(attribute: "project_id")
+  areaId: ID! @rename(attribute: "area_id")
+  tags: [Tag!]! @belongsToMany
+}

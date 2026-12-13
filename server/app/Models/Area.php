@@ -20,6 +20,16 @@ class Area extends Model
     {
         return $this->hasMany(Task::class);
     }
+
+    public function openTasks(): HasMany
+    {
+        return $this->tasks()->where('completed', false);
+    }
+
+    public function unprojectedTasks(): HasMany
+    {
+        return $this->tasks()->whereNull('project_id');
+    }
     protected static function booted()
     {
         static::creating(function ($area) {
@@ -30,7 +40,9 @@ class Area extends Model
 
         static::addGlobalScope('user', function ($query) {
             if (auth('sanctum')->check()) {
-                $query->where('user_id', auth('sanctum')->id());
+                // Explicit ::uuid cast: the pooler may reuse a prepared statement
+                // planned when user_id was still a text column.
+                $query->whereRaw('user_id = ?::uuid', [auth('sanctum')->id()]);
             }
         });
     }

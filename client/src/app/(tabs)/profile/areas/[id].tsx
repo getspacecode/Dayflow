@@ -1,19 +1,21 @@
-import { AreaTask, useArea } from "@/api/area";
-import BackButton from "@/components/core/BackButton";
+import { Area as AreaInfo, AreaTask } from "@/api/area";
+import BackButton from "@/components/layout/BackButton";
 import ColorPicker from "@/components/ui/ColorPicker";
 import EditButton from "@/components/ui/EditButton";
 import Group from "@/components/ui/Group";
 import IconPicker from "@/components/ui/IconPicker";
-import Input from "@/components/ui/Input";
+import Input from "@/components/common/Input";
 import MoreButton from "@/components/ui/MoreButton";
 import { closePopups } from "@/components/ui/PopupButton";
-import SegmentedProgress from "@/components/ui/SegmentedProgress";
-import Text from "@/components/ui/Text";
+import SegmentedProgress from "@/components/forms/SegmentedProgress";
+import Text from "@/components/common/Text";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, Folder, TrashIcon } from "lucide-react-native";
 import { useState } from "react";
+import { gql, useMutation, useQuery } from "urql";
+import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import {
   ActivityIndicator,
   Pressable,
@@ -22,6 +24,55 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
+const AreaQuery = gql`
+  query Area($id: ID!) {
+    area(id: $id) {
+      id
+      name
+      color
+      icon
+      projectsCount
+      openItemsCount
+      projects {
+        id
+        title
+        color
+        areaName
+        done
+        total
+      }
+      unprojectedTasks {
+        id
+        title
+        dueAt
+        completed
+      }
+    }
+  }
+`;
+
+const UpdateAreaDocument = gql`
+  mutation UpdateArea($id: ID!, $name: String, $color: String, $icon: String) {
+    updateArea(id: $id, name: $name, color: $color, icon: $icon) {
+      id
+    }
+  }
+`;
+
+const DeleteAreaDocument = gql`
+  mutation DeleteArea($id: ID!) {
+    deleteArea(id: $id)
+  }
+`;
+
+type AreaData = { area: AreaInfo | null };
+type AreaVars = { id: string };
+type UpdateAreaData = { updateArea: { id: string } };
+type UpdateAreaVars = { id: string; name: string; color: string; icon: string };
+type DeleteAreaData = { deleteArea: boolean };
+type DeleteAreaVars = { id: string };
 
 function formatDue(dueAt: string | null) {
   if (!dueAt) return "No date";
@@ -57,44 +108,72 @@ function AreaTaskRow({ task, color }: { task: AreaTask; color: string }) {
 export default function Area() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useColorScheme();
-  const {
-    mutate: updateArea,
-    error: updateError,
-    isPending: updating,
-  } = useArea.useUpdate(id);
-  const { data, error, isLoading } = useArea.useOne(id);
-  const {
-    mutate: deleteArea,
-    error: deleteError,
-    isPending: deleting,
-  } = useArea.useDestroy(id);
+  const [{ data, error, fetching }, reexecute] = useQuery<
+    AreaData,
+    AreaVars
+  >({
+    query: AreaQuery,
+    variables: { id },
+    requestPolicy: "network-only",
+  });
+  useFocusRefresh(reexecute);
+  const [{ fetching: updating, error: updateError }, updateArea] = useMutation<
+    UpdateAreaData,
+    UpdateAreaVars
+  >(UpdateAreaDocument);
+  const [{ fetching: deleting, error: deleteError }, deleteArea] = useMutation<
+    DeleteAreaData,
+    DeleteAreaVars
+  >(DeleteAreaDocument);
   const [draft, setDraft] = useState<{
     name?: string;
     color?: string;
     icon?: string;
   }>({});
   const updateData = {
-    name: draft.name ?? data?.name,
-    color: draft.color ?? data?.color,
-    icon: draft.icon ?? data?.icon,
+    name: draft.name ?? data?.area?.name,
+    color: draft.color ?? data?.area?.color,
+    icon: draft.icon ?? data?.area?.icon,
   };
 
-  const Icon = projectIcons.find((i) => i.id === data?.icon)?.icon ?? Folder;
-  const projects = data?.projects ?? [];
-  const tasks = data?.tasks ?? [];
-  const openItems = data?.openItemsCount ?? 0;
-  const projectsCount = data?.projectsCount ?? projects.length;
+  const area = data?.area;
+  const Icon = projectIcons.find((i) => i.id === area?.icon)?.icon ?? Folder;
+  const projects = area?.projects ?? [];
+  const tasks = area?.unprojectedTasks ?? [];
+  const openItems = area?.openItemsCount ?? 0;
+  const projectsCount = area?.projectsCount ?? projects.length;
   const subtitle = `${projectsCount} ${projectsCount === 1 ? "project" : "projects"}, ${openItems} open ${openItems === 1 ? "item" : "items"}`;
+  const isLoading = fetching && !area;
 
   if (error) console.error(error);
   if (deleteError) console.error(deleteError);
   if (updateError) console.error(updateError);
 
+  const handleUpdate = async () => {
+    if (!updateData.name || !updateData.color || !updateData.icon) return;
+    const result = await updateArea({
+      id,
+      name: updateData.name,
+      color: updateData.color,
+      icon: updateData.icon,
+    });
+    if (result.error) return;
+    closePopups();
+    reexecute({ requestPolicy: "network-only" });
+  };
+
+  const handleDelete = async () => {
+    const result = await deleteArea({ id });
+    if (result.error) return;
+    router.back();
+    closePopups();
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="flex-1 p-4">
         <BackButton />
-        <View className="flex-row absolute top-0 right-6 gap-2">
+        <View className="flex-row absolute top-0 right-4 gap-2">
           <EditButton>
             <Group>
               <Input
@@ -115,9 +194,7 @@ export default function Area() {
               <View className="items-center">
                 <Pressable
                   disabled={updating}
-                  onPress={() =>
-                    updateArea(updateData, { onSuccess: closePopups })
-                  }
+                  onPress={handleUpdate}
                   className="bg-accent active:bg-accent/70 rounded-md p-2 px-4"
                 >
                   <Text weight="semibold" className="text-center">
@@ -130,14 +207,7 @@ export default function Area() {
           <MoreButton>
             <Group>
               <Pressable
-                onPress={() => {
-                  deleteArea(undefined, {
-                    onSuccess: () => {
-                      router.back();
-                      closePopups();
-                    },
-                  });
-                }}
+                onPress={handleDelete}
                 disabled={deleting}
                 className="rounded-sm bg-surface flex-row gap-2 items-center"
               >
@@ -151,38 +221,56 @@ export default function Area() {
           </MoreButton>
         </View>
 
-        {isLoading || !data ? (
+        {isLoading ? (
           <ActivityIndicator className="mt-24" />
+        ) : !area ? (
+          <View className="mt-24 items-center gap-2">
+            <Text weight="semibold" className="text-h1">
+              Area not found
+            </Text>
+            <Text className="text-text-secondary text-body text-center">
+              It may have been deleted.
+            </Text>
+          </View>
         ) : (
           <ScrollView
             className="mt-16"
             contentContainerStyle={{ paddingBottom: 48 }}
             showsVerticalScrollIndicator={false}
           >
-            <View className="flex-row gap-4 items-center">
+            <Animated.View
+              entering={FadeInDown.duration(400)}
+              className="flex-row gap-4 items-center"
+            >
               <View
-                style={{ backgroundColor: withOpacity(data.color, 0.2) }}
+                style={{ backgroundColor: withOpacity(area.color, 0.2) }}
                 className="self-start rounded-2xl p-3"
               >
-                <Icon color={data.color} size={36} />
+                <Icon color={area.color} size={36} />
               </View>
               <Text weight="bold" className="text-display">
-                {data.name}
+                {area.name}
               </Text>
-            </View>
-            <Text className="text-text-secondary text-body mt-3">
-              {subtitle}
-            </Text>
+            </Animated.View>
+            <Animated.View entering={FadeInDown.delay(60).duration(400)}>
+              <Text className="text-text-secondary text-body mt-3">
+                {subtitle}
+              </Text>
+            </Animated.View>
 
             {projects.length > 0 && (
-              <View className="mt-8">
-                <Text weight="semibold" className="text-h1 mb-3">
+              <Animated.View
+                entering={FadeInDown.delay(120).duration(400)}
+                className="mt-8"
+              >
+                <Text weight="semibold" className="text-h2 mb-3">
                   Projects
                 </Text>
                 <View className="gap-3">
-                  {projects.map((project) => (
-                    <View
+                  {projects.map((project, index) => (
+                    <Animated.View
                       key={project.id}
+                      entering={FadeInDown.delay(180 + index * 50).duration(400)}
                       className="rounded-2xl border border-border bg-surface p-4"
                     >
                       <View className="flex-row items-center justify-between">
@@ -191,34 +279,38 @@ export default function Area() {
                             className="w-1.5 h-6 rounded-full"
                             style={{ backgroundColor: project.color }}
                           />
-                          <Text weight="semibold" className="text-body flex-1">
+                          <Text weight="semibold" className="text-h2 flex-1">
                             {project.title}
                           </Text>
                         </View>
                         <Text className="text-text-secondary text-caption">
-                          {project.areaName ?? data.name}
+                          {project.areaName ?? area.name}
                         </Text>
                       </View>
                       <View className="mt-4">
                         <SegmentedProgress
                           value={project.done ?? 0}
                           total={project.total ?? 0}
+                          segments={project.total ?? 0}
                           color={project.color}
                         />
                       </View>
                       <Text className="text-text-secondary text-caption mt-2 text-right">
                         {project.done ?? 0} of {project.total ?? 0} done
                       </Text>
-                    </View>
+                    </Animated.View>
                   ))}
                 </View>
-              </View>
+              </Animated.View>
             )}
 
             {tasks.length > 0 && (
-              <View className="mt-8">
+              <Animated.View
+                entering={FadeInDown.delay(260).duration(400)}
+                className="mt-8"
+              >
                 <View className="flex-row items-center justify-between mb-3">
-                  <Text weight="semibold" className="text-h1">
+                  <Text weight="semibold" className="text-h2">
                     Not in a project
                   </Text>
                   <Text
@@ -229,15 +321,16 @@ export default function Area() {
                   </Text>
                 </View>
                 <View className="gap-3">
-                  {tasks.map((task) => (
-                    <AreaTaskRow
+                  {tasks.map((task, index) => (
+                    <Animated.View
                       key={task.id}
-                      task={task}
-                      color={data.color}
-                    />
+                      entering={FadeInDown.delay(320 + index * 40).duration(400)}
+                    >
+                      <AreaTaskRow task={task} color={area.color} />
+                    </Animated.View>
                   ))}
                 </View>
-              </View>
+              </Animated.View>
             )}
           </ScrollView>
         )}

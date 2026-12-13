@@ -8,7 +8,6 @@ import {
 import { View, ActivityIndicator } from "react-native";
 import { useColorScheme } from "nativewind";
 import "../../global.css";
-import { lightTheme, darkTheme } from "../../theme";
 import { getColor } from "@/data/colors";
 import {
   useFonts,
@@ -20,7 +19,8 @@ import {
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/Toast";
-import { QueryProvider } from "@/providers/QueryProvider";
+import { Provider } from "urql";
+import { client } from "@/data/graphql";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ThemeProvider } from "@/context/ThemeContext";
 
@@ -55,10 +55,7 @@ function RootNavigation() {
 
   if (isLoading) {
     return (
-      <View
-        style={isDark ? darkTheme : lightTheme}
-        className="flex-1 bg-bg justify-center items-center"
-      >
+      <View className="flex-1 bg-bg justify-center items-center">
         <ActivityIndicator size="large" color={getColor("accent", isDark)} />
       </View>
     );
@@ -67,7 +64,7 @@ function RootNavigation() {
     name: string;
     options?: Partial<NativeStackNavigationOptions>;
   }[] = [
-    { name: "(modals)/add-task", options: { sheetAllowedDetents: [0.98] } },
+    { name: "(modals)/add-task", options: { sheetAllowedDetents: [1] } },
     { name: "(modals)/add-event" },
     {
       name: "(modals)/add-project",
@@ -93,23 +90,21 @@ function RootNavigation() {
   };
 
   return (
-    <QueryProvider>
-      <View style={isDark ? darkTheme : lightTheme} className="flex-1">
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="(auth)" />
+    <View className="flex-1">
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(auth)" />
 
-          {modals.map((m) => (
-            <Stack.Screen
-              key={m.name}
-              name={m.name}
-              options={{ ...modalOptions, ...m.options }}
-            />
-          ))}
-        </Stack>
-        <Toaster />
-      </View>
-    </QueryProvider>
+        {modals.map((m) => (
+          <Stack.Screen
+            key={m.name}
+            name={m.name}
+            options={{ ...modalOptions, ...m.options }}
+          />
+        ))}
+      </Stack>
+      <Toaster />
+    </View>
   );
 }
 
@@ -130,12 +125,14 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <ThemeProvider>
-      <GestureHandlerRootView>
-        <AuthProvider>
-          <RootNavigation />
-        </AuthProvider>
-      </GestureHandlerRootView>
-    </ThemeProvider>
+    <Provider value={client}>
+      <ThemeProvider>
+        <GestureHandlerRootView>
+          <AuthProvider>
+            <RootNavigation />
+          </AuthProvider>
+        </GestureHandlerRootView>
+      </ThemeProvider>
+    </Provider>
   );
 }

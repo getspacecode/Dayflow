@@ -31,7 +31,7 @@ export default function PrioritySelector({
             }}
           >
             <Text
-              className={`text-base font-semibold ${
+              className={`text-body font-semibold ${
                 isSelected ? "text-white" : "text-text-secondary"
               }`}
             >

@@ -18,7 +18,7 @@ export default function AddButton() {
   return (
     <Pressable
       onPress={() => router.push(modalRoute as any)}
-      className="z-50 absolute right-6 bottom-0 rounded-full bg-accent p-4 active:opacity-70"
+      className="z-50 absolute right-4 bottom-4 rounded-full bg-accent p-4 active:opacity-70"
     >
       <Plus size={24} color="#fff" strokeWidth={2.5} />
     </Pressable>

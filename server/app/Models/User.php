@@ -68,4 +68,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
         ];
     }
+
+    public function getEmailVerifiedAtAttribute($value): ?string
+    {
+        return $value === null ? null : \Illuminate\Support\Carbon::parse($value)->toIso8601String();
+    }
 }

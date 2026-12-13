@@ -3,15 +3,40 @@ import {
   KeyboardAvoidingView,
   Modal,
   Pressable,
+  useColorScheme,
   View,
   Platform,
 } from "react-native";
 import Text from "./Text";
 import Input from "./Input";
-import { useTags } from "@/api/tag";
+import { Tag } from "@/api/tag";
 import { Plus, X } from "lucide-react-native";
 import { useState } from "react";
-import { withOpacity } from "@/data/colors";
+import { gql, useMutation, useQuery } from "urql";
+import { useFocusRefresh } from "@/hooks/useFocusRefresh";
+import { getColor } from "@/data/colors";
+
+const TagsQuery = gql`
+  query TagsList {
+    tags {
+      id
+      name
+    }
+  }
+`;
+
+const CreateTagDocument = gql`
+  mutation CreateTag($name: String!) {
+    createTag(name: $name) {
+      id
+      name
+    }
+  }
+`;
+
+type TagsData = { tags: Tag[] };
+type CreateTagData = { createTag: Tag };
+type CreateTagVars = { name: string };
 
 type Props = {
   onSelect: (ids: string[]) => void;
@@ -20,21 +45,30 @@ type Props = {
 function PopupAddTag({
   visible,
   onClose,
+  onAdded,
 }: {
   visible: boolean;
   onClose: () => void;
+  onAdded: () => void;
 }) {
   const [tagName, setTagName] = useState("");
-  const { mutateAsync: addTag, isPending } = useTags.useStore();
+  const colorScheme = useColorScheme();
+  const iconColor = getColor("textPrimary", colorScheme === "dark");
+  const [{ fetching: isPending }, addTag] = useMutation<
+    CreateTagData,
+    CreateTagVars
+  >(CreateTagDocument);
 
   const handleAdd = async () => {
     const name = tagName.trim();
     if (!name || isPending) return;
 
     try {
-      await addTag({ name });
+      const result = await addTag({ name });
+      if (result.error) throw result.error;
       setTagName("");
       onClose();
+      onAdded();
     } catch (error) {
       console.log("Failed to add tag:", error);
     }
@@ -54,7 +88,7 @@ function PopupAddTag({
             <View className="flex-row items-center justify-between">
               <Text>Add tag</Text>
               <Pressable onPress={onClose}>
-                <X size={18} color="#fff" />
+                <X size={18} color={iconColor} />
               </Pressable>
             </View>
 
@@ -79,9 +113,16 @@ function PopupAddTag({
 }
 
 export default function TagSelector({ onSelect }: Props) {
-  const { data, error, isLoading } = useTags.useAll();
+  const [{ data, error, fetching }, reexecute] = useQuery<TagsData>({
+    query: TagsQuery,
+    requestPolicy: "network-only",
+  });
+  useFocusRefresh(reexecute);
+  const tags = data?.tags;
   const [selected, setSelected] = useState<string[]>([]);
   const [popup, setPopup] = useState(false);
+  const colorScheme = useColorScheme();
+  const iconColor = getColor("textPrimary", colorScheme === "dark");
 
   const toggleTag = (id: string) => {
     const next = selected.includes(id)
@@ -92,29 +133,33 @@ export default function TagSelector({ onSelect }: Props) {
     onSelect(next);
   };
 
-  if (isLoading) return <ActivityIndicator />;
+  if (fetching && !tags) return <ActivityIndicator />;
 
   if (error) {
     console.log("Tags error:", error);
     return <Text>Failed to load tags</Text>;
   }
 
-  if (!data) return null;
+  if (!tags) return null;
 
   return (
     <>
       <View className="flex-row flex-wrap gap-2">
-        {data.map((tag) => {
+        {tags.map((tag) => {
           const isSelected = selected.includes(String(tag.id));
           return (
             <Pressable
               key={tag.id}
               onPress={() => toggleTag(String(tag.id))}
-              className={` p-2 rounded-md ${
-                isSelected ? "bg-accent/[0.2]" : "bg-surface"
+              className={` p-2 rounded-md border ${
+                isSelected
+                  ? "bg-accent/[0.2] border-accent/30"
+                  : "bg-surface border-border"
               }`}
             >
-              <Text>#{tag.name}</Text>
+              <Text className={isSelected ? "text-accent" : "text-text-primary"}>
+                #{tag.name}
+              </Text>
             </Pressable>
           );
         })}
@@ -123,12 +168,16 @@ export default function TagSelector({ onSelect }: Props) {
           onPress={() => setPopup(true)}
           className="bg-surface border border-border active:bg-border gap-1 items-center flex-row p-2 rounded-md"
         >
-          <Plus size={12} color="#fff" />
+          <Plus size={12} color={iconColor} />
           <Text>Add tag</Text>
         </Pressable>
       </View>
 
-      <PopupAddTag visible={popup} onClose={() => setPopup(false)} />
+      <PopupAddTag
+        visible={popup}
+        onClose={() => setPopup(false)}
+        onAdded={() => reexecute({ requestPolicy: "network-only" })}
+      />
     </>
   );
 }

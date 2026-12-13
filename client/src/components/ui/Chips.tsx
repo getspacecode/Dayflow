@@ -69,7 +69,7 @@ export function Chip({
       {Icon && <Icon size={14} color={iconColor} className="mr-1.5" />}
 
       <Text
-        className={`text-sm ${Icon && "ml-2"} font-medium ${textColor}`}
+        className={`text-caption ${Icon && "ml-2"} font-medium ${textColor}`}
         style={{ lineHeight: 18 }}
       >
         {label}

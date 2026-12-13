@@ -2,7 +2,6 @@ import React from "react";
 import { View } from "react-native";
 import Svg, { Path, Circle, Polygon } from "react-native-svg";
 import { useColorScheme } from "nativewind";
-// @ts-ignore
 import { palette } from "@/data/colors";
 
 interface IconProps {

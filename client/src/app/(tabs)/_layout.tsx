@@ -7,29 +7,40 @@ import {
   CalendarDays,
   UserCircle,
 } from "lucide-react-native";
-import { useColorScheme } from "nativewind";
 import { View } from "react-native";
+import { useTheme } from "@/context/ThemeContext";
+import { ACCENTS, getColor } from "@/data/colors";
 
 export default function TabLayout() {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark, accent } = useTheme();
 
-  const activeColor = isDark ? "#818CF8" : "#6366F1";
-  const activeLabel = isDark ? "#f9fafb" : "#111827";
-  const inactiveLabel = isDark ? "#9CA3AF" : "#6B7280";
-  const inactiveColor = isDark ? "#9CA3AF" : "#6B7280";
-  const bgColor = isDark ? "#0F0F12" : "#FAFAFA";
-  const borderColor = isDark ? "#2A2A33" : "#E5E7EB";
+  const accentColor = ACCENTS[accent][isDark ? "dark" : "light"];
+  const activeLabel = getColor("textPrimary", isDark);
+  const inactiveColor = getColor("textSecondary", isDark);
+  const bgColor = getColor("bg", isDark);
+  const borderColor = getColor("border", isDark);
 
-  const TabIcon = ({ icon: Icon, color, focused }: any) => (
-    <View className="items-center justify-center">
+  const TabIcon = ({
+    icon: Icon,
+    focused,
+  }: {
+    icon: any;
+    focused: boolean;
+  }) => (
+    <View style={{ alignItems: "center", justifyContent: "center" }}>
+      {/* Indicator bar — inline styles, no Tailwind */}
       <View
-        className={`h-1 rounded-bl-full rounded-br-full ${
-          focused ? "w-8 bg-accent" : "w-0 bg-transparent"
-        }`}
+        style={{
+          height: 4,
+          width: focused ? 32 : 0,
+          borderBottomLeftRadius: 999,
+          borderBottomRightRadius: 999,
+          backgroundColor: focused ? accentColor : "transparent",
+        }}
       />
-      <View className="mt-3">
-        <Icon size={24} color={color} />
+      {/* Icon */}
+      <View style={{ marginTop: 12 }}>
+        <Icon size={24} color={focused ? accentColor : inactiveColor} />
       </View>
     </View>
   );
@@ -38,7 +49,7 @@ export default function TabLayout() {
     <Text
       weight="semibold"
       style={{
-        color: focused ? activeLabel : inactiveLabel,
+        color: focused ? activeLabel : inactiveColor,
         fontSize: 11,
         marginTop: 10,
       }}
@@ -59,8 +70,6 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inactiveColor,
         tabBarShowLabel: true,
         tabBarStyle: {
           backgroundColor: bgColor,
@@ -81,8 +90,8 @@ export default function TabLayout() {
             tabBarLabel: ({ focused }) => (
               <TabLabel focused={focused}>{title}</TabLabel>
             ),
-            tabBarIcon: ({ color, focused }) => (
-              <TabIcon icon={icon} color={color} focused={focused} />
+            tabBarIcon: ({ focused }) => (
+              <TabIcon icon={icon} focused={focused} />
             ),
           }}
         />

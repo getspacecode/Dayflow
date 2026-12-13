@@ -1,0 +1,25 @@
+extend type Query {
+  projects: [Project!]! @all @guard
+  project(id: ID! @eq): Project @find(model: "App\\Models\\Project") @guard
+}
+
+extend type Mutation {
+  createProject(title: String!, desc: String, color: String!, icon: String!, status: String, areaId: ID!, dueAt: String): Project! @guard
+}
+
+type Project {
+  id: ID!
+  title: String!
+  desc: String
+  color: String!
+  icon: String!
+  status: String!
+  startAt: String @rename(attribute: "start_at")
+  dueAt: String @rename(attribute: "due_at")
+  completedAt: String @rename(attribute: "completed_at")
+  areaName: String! @with(relation: "area")
+  done: Int! @count(relation: "completedTasks")
+  total: Int! @count(relation: "tasks")
+  area: Area @belongsTo
+  tasks: [Task!] @hasMany
+}

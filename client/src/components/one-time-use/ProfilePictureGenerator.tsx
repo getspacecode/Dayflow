@@ -1,15 +1,21 @@
 import { View } from "react-native";
 import Text from "../ui/Text";
+import { ACCENTS } from "@/data/colors";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function ProfilePictureGenerator({ name }: { name: string }) {
-  const firstTwoLetters = [name.charAt(0), name.charAt(1)];
+  const { accent, isDark } = useTheme();
+  const initials = name.trim().slice(0, 2).toUpperCase() || "?";
+  const color = ACCENTS[accent][isDark ? "dark" : "light"];
+
   return (
-    <View className="p-6 rounded-full bg-border justify-center self-start flex-row">
-      {firstTwoLetters.map((l) => (
-        <Text key={l} weight="bold" className="text-display">
-          {l.toUpperCase()}
-        </Text>
-      ))}
+    <View
+      className="w-16 h-16 rounded-full items-center justify-center"
+      style={{ backgroundColor: `${color}2E` }}
+    >
+      <Text weight="bold" className="text-h1">
+        {initials}
+      </Text>
     </View>
   );
 }

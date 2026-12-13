@@ -1,6 +1,7 @@
-import LoginCanvas from "@/components/one-time-use/LoginCanvas";
-import Text from "@/components/ui/Text";
-import Input from "@/components/ui/Input";
+import LoginCanvas from "@/components/illustrations/LoginCanvas";
+import Text from "@/components/common/Text";
+import Input from "@/components/common/Input";
+import SocialAuth from "@/components/common/SocialAuth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import { Lock, Mail } from "lucide-react-native";
@@ -13,9 +14,29 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { z } from "zod";
-import { auth } from "@/api/auth";
+import { gql, useMutation } from "urql";
+import { AuthPayload, saveSession } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
+
+const LoginDocument = gql`
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
+      token
+      user {
+        id
+        name
+        email
+        email_verified_at
+        profile_photo_path
+      }
+    }
+  }
+`;
+
+type LoginData = { login: AuthPayload };
+type LoginVars = { email: string; password: string };
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -25,7 +46,10 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 
 export default function Login() {
-  const { mutateAsync: login, isPending: isLoading, error } = auth.useLogin();
+  const [{ fetching: isLoading, error }, login] = useMutation<
+    LoginData,
+    LoginVars
+  >(LoginDocument);
   const { refreshUser } = useAuth();
 
   const {
@@ -43,13 +67,23 @@ export default function Login() {
 
   const onSubmit = async (data: LoginForm) => {
     try {
-      const user = await login({ email: data.email, password: data.password });
-      await refreshUser(); // if verified, _layout redirects to tabs
+      const result = await login({
+        email: data.email,
+        password: data.password,
+      });
+      if (result.error) throw result.error;
 
-      if (!user.email_verified_at) {
+      const payload = result.data?.login;
+      if (payload) {
+        await saveSession(payload.token);
+      }
+
+      await refreshUser();
+
+      if (payload && !payload.user.email_verified_at) {
         router.replace({
           pathname: "/verify-email",
-          params: { email: user.email },
+          params: { email: payload.user.email },
         });
       }
     } catch (error) {
@@ -60,21 +94,31 @@ export default function Login() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView className="flex-1 bg-bg">
-        <View className="p-6 flex-1">
-          <LoginCanvas />
-          <Text weight="bold" className="mt-10 text-display w-5/6 text-text-primary">
-            Know what today looks like.
-          </Text>
+        <View className="p-4 flex-1">
+          <Animated.View entering={FadeIn.duration(400)}>
+            <LoginCanvas />
+          </Animated.View>
+          <Animated.View entering={FadeInDown.delay(80).duration(400)}>
+            <Text
+              weight="bold"
+              className="mt-10 text-display w-5/6 text-text-primary"
+            >
+              Know what today looks like.
+            </Text>
+          </Animated.View>
 
           {error && (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
-              <Text className="text-danger text-sm font-medium">
+              <Text className="text-danger text-caption font-medium">
                 {error.message}
               </Text>
             </View>
           )}
 
-          <View className="mt-8 flex flex-col items-end gap-3 w-full">
+          <Animated.View
+            entering={FadeInDown.delay(160).duration(400)}
+            className="mt-8 flex flex-col items-end gap-3 w-full"
+          >
             <View className="w-full">
               <Controller
                 control={control}
@@ -91,7 +135,7 @@ export default function Login() {
                 )}
               />
               {errors.email && (
-                <Text className="text-danger text-sm mt-1 ml-2">
+                <Text className="text-danger text-caption mt-1 ml-2">
                   {errors.email.message}
                 </Text>
               )}
@@ -113,38 +157,48 @@ export default function Login() {
                 )}
               />
               {errors.password && (
-                <Text className="text-danger text-sm mt-1 ml-2">
+                <Text className="text-danger text-caption mt-1 ml-2">
                   {errors.password.message}
                 </Text>
               )}
             </View>
 
             <Link href={"/forgot-password"}>
-              <Text className="text-accent">Forgot password?</Text>
+              <Text weight="bold" className="text-accent text-body">
+                Forgot password?
+              </Text>
             </Link>
-          </View>
+          </Animated.View>
 
-          <Pressable
-            onPress={() => handleSubmit(onSubmit)()}
-            disabled={isLoading}
-            className={`w-full mt-6 rounded-md py-3 flex-row justify-center items-center ${
-              isLoading ? "bg-accent/70" : "bg-accent active:opacity-80"
-            }`}
-          >
-            {isLoading && (
-              <ActivityIndicator color="#FFFFFF" className="mr-2" />
-            )}
-            <Text className="text-center text-white font-bold">
-              {isLoading ? "Logging in..." : "Log in"}
+          <Animated.View entering={FadeInDown.delay(240).duration(400)}>
+            <Pressable
+              onPress={() => handleSubmit(onSubmit)()}
+              disabled={isLoading}
+              className={`w-full mt-6 rounded-md py-3 flex-row justify-center items-center ${
+                isLoading ? "bg-accent/70" : "bg-accent active:opacity-80"
+              }`}
+            >
+              {isLoading && (
+                <ActivityIndicator color="#FFFFFF" className="mr-2" />
+              )}
+              <Text className="text-center text-white font-bold">
+                {isLoading ? "Logging in..." : "Log in"}
+              </Text>
+            </Pressable>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(320).duration(400)}>
+            <SocialAuth />
+          </Animated.View>
+
+          <Animated.View entering={FadeIn.delay(400)} className="mt-auto">
+            <Text className="text-center pb-4 text-text-secondary">
+              New here?{" "}
+              <Link href={"/registration"}>
+                <Text className="text-accent font-bold">Create an account</Text>
+              </Link>
             </Text>
-          </Pressable>
-
-          <Text className="text-center mt-auto pb-4 text-text-secondary">
-            New here?{" "}
-            <Link href={"/registration"}>
-              <Text className="text-accent font-bold">Create an account</Text>
-            </Link>
-          </Text>
+          </Animated.View>
         </View>
       </SafeAreaView>
     </TouchableWithoutFeedback>

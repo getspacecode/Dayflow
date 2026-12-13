@@ -1,5 +1,5 @@
-import Text from "@/components/ui/Text";
-import AddButton from "@/components/core/AddButton";
+import Text from "@/components/common/Text";
+import AddButton from "@/components/layout/AddButton";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 

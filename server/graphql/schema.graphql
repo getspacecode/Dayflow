@@ -1,0 +1,10 @@
+#import ./users.graphql
+#import ./areas.graphql
+#import ./projects.graphql
+#import ./tags.graphql
+#import ./tasks.graphql
+#import ./dashboard.graphql
+
+type Query
+
+type Mutation

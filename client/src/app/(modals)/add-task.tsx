@@ -1,27 +1,72 @@
-import { useTasks } from "@/api/task";
 import ModalIndicator from "@/components/decoration/ModalIndicator";
 import AreaPicker from "@/components/ui/AreaPicker";
-import Chips from "@/components/ui/Chips";
+import Chips from "@/components/forms/Chips";
 import DateTimePicker from "@/components/ui/DateTimePicker";
 import Group from "@/components/ui/Group";
-import Input from "@/components/ui/Input";
-import MultiSelect from "@/components/ui/MultiSelect";
+import Input from "@/components/common/Input";
+import MultiSelect from "@/components/forms/MultiSelect";
 import ProjectSelector from "@/components/ui/ProjectSelector";
 import ReminderSelector from "@/components/ui/ReminderSelector";
 import RepeatSelector from "@/components/ui/RepeatSelector";
 import TagSelector from "@/components/ui/TagSelector";
-import Text from "@/components/ui/Text";
+import Text from "@/components/common/Text";
 import TimeSelector from "@/components/ui/TimeSelector";
 import { router } from "expo-router";
 import { Calendar } from "lucide-react-native";
 import { useState } from "react";
+import { gql, useMutation } from "urql";
 import {
   Keyboard,
   Pressable,
+  ScrollView,
   TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
+const CreateTaskDocument = gql`
+  mutation CreateTask(
+    $title: String!
+    $note: String
+    $dueAt: String!
+    $priority: Int
+    $projectId: ID
+    $areaId: ID
+    $reminder: Int
+    $repeat: String
+    $completed: Boolean
+    $tags: [ID!]
+  ) {
+    createTask(
+      title: $title
+      note: $note
+      dueAt: $dueAt
+      priority: $priority
+      projectId: $projectId
+      areaId: $areaId
+      reminder: $reminder
+      repeat: $repeat
+      completed: $completed
+      tags: $tags
+    ) {
+      id
+    }
+  }
+`;
+
+type CreateTaskData = { createTask: { id: string } };
+type CreateTaskVars = {
+  title: string;
+  note: string | null;
+  dueAt: string;
+  priority: number;
+  projectId: string | null;
+  areaId: string | null;
+  reminder: number | null;
+  repeat: string;
+  tags: string[];
+};
 
 const date = [
   { id: "today", label: "Today" },
@@ -41,7 +86,7 @@ type Form = {
   date: Date;
   tags: string[];
   project: string | null;
-  area: number | null;
+  area: string | null;
   priority: number;
   reminder: number | null;
   repeat: string;
@@ -60,7 +105,10 @@ export default function AddTask() {
     repeat: "never",
   });
 
-  const { mutate: createTask, isPending, error } = useTasks.useStore();
+  const [{ fetching: isPending, error }, createTask] = useMutation<
+    CreateTaskData,
+    CreateTaskVars
+  >(CreateTaskDocument);
 
   const handleDateChip = (id: string) => {
     setSelectedChip(id);
@@ -80,29 +128,30 @@ export default function AddTask() {
     selectedChip === "tomorrow" ||
     selectedChip === "next-week";
 
-  const handleSave = () => {
-    createTask(
-      {
-        title: data.title.trim(),
-        note: data.notes.trim() ? data.notes.trim() : null,
-        dueAt: data.date.toISOString(),
-        priority: data.priority,
-        projectId: data.project,
-        areaId: data.project ? null : data.area,
-        reminder: data.reminder,
-        repeat: data.repeat,
-        tags: data.tags,
-      },
-      { onSuccess: () => router.back() },
-    );
+  const handleSave = async () => {
+    const result = await createTask({
+      title: data.title.trim(),
+      note: data.notes.trim() ? data.notes.trim() : null,
+      dueAt: data.date.toISOString(),
+      priority: data.priority,
+      projectId: data.project,
+      areaId: data.project ? null : data.area,
+      reminder: data.reminder,
+      repeat: data.repeat,
+      tags: data.tags,
+    });
+    if (!result.error) router.back();
   };
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible>
       <SafeAreaView className="bg-bg flex-1">
         <ModalIndicator />
-        <View className="p-4">
-          <View className="flex flex-row justify-between items-center">
+        <ScrollView className="p-4">
+          <Animated.View
+            entering={FadeInDown.duration(350)}
+            className="flex flex-row justify-between items-center"
+          >
             <Pressable onPress={() => router.back()}>
               <Text weight="semibold" className="text-body text-accent">
                 Cancel
@@ -119,15 +168,18 @@ export default function AddTask() {
                 {isPending ? "Saving..." : "Save"}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
           {error && (
             <Text className="text-danger text-caption mt-2">
               {error.message}
             </Text>
           )}
-          <View className="mt-8 flex gap-3">
+          <Animated.View
+            entering={FadeInDown.delay(70).duration(350)}
+            className="mt-8 flex gap-3"
+          >
             <Input
-              textClassName="text-h2"
+              textClassName="text-h1"
               weight="semibold"
               placeholder="Title"
               value={data.title}
@@ -142,9 +194,14 @@ export default function AddTask() {
               value={data.notes}
               onChangeText={(notes) => setData((prev) => ({ ...prev, notes }))}
             />
-          </View>
-          <View className="mt-6 gap-1">
-            <Text className="font-bold text-text-secondary text-lg">Date</Text>
+          </Animated.View>
+          <Animated.View
+            entering={FadeInDown.delay(140).duration(350)}
+            className="mt-6 gap-1"
+          >
+            <Text weight="semibold" className="text-text-secondary text-caption">
+              Date
+            </Text>
             <Chips
               data={date}
               selectedId={selectedChip}
@@ -161,10 +218,13 @@ export default function AddTask() {
                 />
               </View>
             )}
-          </View>
+          </Animated.View>
 
-          <View className="mt-6 gap-1">
-            <Text className="font-bold text-lg text-text-secondary">
+          <Animated.View
+            entering={FadeInDown.delay(210).duration(350)}
+            className="mt-6 gap-1"
+          >
+            <Text weight="semibold" className="text-text-secondary text-caption">
               Priority
             </Text>
             <MultiSelect
@@ -173,19 +233,25 @@ export default function AddTask() {
               }
               items={priorities}
             />
-          </View>
-          <View className="mt-6">
+          </Animated.View>
+          <Animated.View
+            entering={FadeInDown.delay(280).duration(350)}
+            className="mt-6"
+          >
             <Text
               weight="semibold"
-              className="mb-2 text-text-secondary text-lg"
+              className="mb-2 text-text-secondary text-caption"
             >
               Tags
             </Text>
             <TagSelector
               onSelect={(tags) => setData((prev) => ({ ...prev, tags }))}
             />
-          </View>
-          <View className="mt-6">
+          </Animated.View>
+          <Animated.View
+            entering={FadeInDown.delay(350).duration(350)}
+            className="mt-6"
+          >
             <Group>
               <ProjectSelector
                 onSelect={(project) =>
@@ -194,9 +260,7 @@ export default function AddTask() {
               />
               {!data.project && (
                 <AreaPicker
-                  onSelect={(area) =>
-                    setData((prev) => ({ ...prev, area }))
-                  }
+                  onSelect={(area) => setData((prev) => ({ ...prev, area }))}
                 />
               )}
               {isTimeChip && (
@@ -220,8 +284,8 @@ export default function AddTask() {
                 onSelect={(repeat) => setData((prev) => ({ ...prev, repeat }))}
               />
             </Group>
-          </View>
-        </View>
+          </Animated.View>
+        </ScrollView>
       </SafeAreaView>
     </TouchableWithoutFeedback>
   );

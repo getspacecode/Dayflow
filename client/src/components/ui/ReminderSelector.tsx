@@ -43,10 +43,10 @@ export default function ReminderSelector({
       >
         <View className="flex-row items-center gap-3">
           <Bell size={20} color={iconColor} />
-          <Text className="text-text-primary text-base">Reminder</Text>
+          <Text className="text-text-primary text-body">Reminder</Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <Text weight="semibold" className="text-text-secondary text-sm">
+          <Text weight="semibold" className="text-text-secondary text-caption">
             {selected.label}
           </Text>
           <ChevronRight size={20} color={iconColor} />

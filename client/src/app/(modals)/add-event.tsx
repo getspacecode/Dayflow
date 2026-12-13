@@ -1,4 +1,4 @@
-import Text from "@/components/ui/Text";
+import Text from "@/components/common/Text";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 

@@ -114,7 +114,7 @@ function ToastView({
       }}
     >
       <View className="rounded-xl bg-[#1C1B1F] px-4">
-        <Text className="py-4 text-base text-white">{message}</Text>
+        <Text className="py-4 text-body text-white">{message}</Text>
         <Animated.View
           style={{ width, height: 2, backgroundColor: "#818CF8" }}
         />

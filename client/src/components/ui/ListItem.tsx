@@ -33,11 +33,11 @@ export default function ListItem({
       <View className="flex-row items-center gap-3 flex-1 pr-3">
         {icon}
         <View className="flex-1">
-          <Text weight="medium" className="text-base text-text-primary">
+          <Text weight="medium" className="text-body text-text-primary">
             {title}
           </Text>
           {subtitle && (
-            <Text className="text-text-secondary text-sm mt-0.5">
+            <Text className="text-text-secondary text-caption mt-0.5">
               {subtitle}
             </Text>
           )}

@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native";
-import Text from "@/components/ui/Text";
+import Text from "@/components/common/Text";
 import { LucideIcon, ChevronRight } from "lucide-react-native";
 
 interface TaskDetailRowProps {
@@ -30,7 +30,7 @@ export default function TaskDetailRow({
     >
       <View className="flex-row items-center gap-3">
         <Icon size={20} color="#9CA3AF" />
-        <Text className="text-base text-text-primary font-medium">{label}</Text>
+        <Text className="text-body text-text-primary font-medium">{label}</Text>
       </View>
       <View className="flex-row items-center gap-2">
         {showColorDot && (
@@ -40,7 +40,7 @@ export default function TaskDetailRow({
           />
         )}
         {value && (
-          <Text className="text-text-secondary text-base">{value}</Text>
+          <Text className="text-text-secondary text-body">{value}</Text>
         )}
         <ChevronRight size={20} color="#6B7280" />
       </View>
