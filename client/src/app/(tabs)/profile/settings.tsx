@@ -12,11 +12,24 @@ import {
   Globe,
   Trash2,
 } from "lucide-react-native";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
-
+import * as Notifications from "expo-notifications";
+async function requestNotificationPermission() {
+  const { status: existingStatus } = await Notifications.getPermissionsAsync();
+  let finalStatus = existingStatus;
+  if (existingStatus !== "granted") {
+    const { status } = await Notifications.requestPermissionsAsync();
+    finalStatus = status;
+  }
+  return finalStatus === "granted";
+}
+async function getNotificationsPermission() {
+  const { status } = await Notifications.getPermissionsAsync();
+  return status === "granted";
+}
 function Row({
   icon,
   title,
@@ -52,7 +65,8 @@ function Row({
 
 export default function Settings() {
   const { isDark, accent } = useTheme();
-  const [notifications, setNotifications] = useState(true);
+  const [notifications, setNotifications] = useState(false);
+
   const iconColor = getColor("textSecondary", isDark);
   const accentColor = ACCENTS[accent][isDark ? "dark" : "light"];
 
@@ -62,7 +76,14 @@ export default function Settings() {
       <ChevronRight size={20} color={iconColor} />
     </>
   );
+  useEffect(() => {
+    async function checkPermission() {
+      const status = await getNotificationsPermission();
+      setNotifications(status);
+    }
 
+    checkPermission();
+  }, []);
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <ScrollView
@@ -71,7 +92,10 @@ export default function Settings() {
         showsVerticalScrollIndicator={false}
       >
         <BackButton />
-        <Animated.View entering={FadeInDown.duration(400)} className="mt-1 ml-17">
+        <Animated.View
+          entering={FadeInDown.duration(400)}
+          className="mt-1 ml-17"
+        >
           <Text weight="bold" className="text-h1">
             Settings
           </Text>
@@ -110,7 +134,10 @@ export default function Settings() {
               right={
                 <Switch
                   value={notifications}
-                  onValueChange={setNotifications}
+                  onValueChange={async () => {
+                    const status = await requestNotificationPermission();
+                    setNotifications(status);
+                  }}
                   trackColor={{
                     false: getColor("border", isDark),
                     true: accentColor,
@@ -148,16 +175,11 @@ export default function Settings() {
               right={<ChevronRight size={20} color={iconColor} />}
             />
             <Row
-              icon={
-                <Trash2 size={20} color={getColor("danger", isDark)} />
-              }
+              icon={<Trash2 size={20} color={getColor("danger", isDark)} />}
               title="Delete account"
               danger
               right={
-                <ChevronRight
-                  size={20}
-                  color={getColor("danger", isDark)}
-                />
+                <ChevronRight size={20} color={getColor("danger", isDark)} />
               }
               isLast
             />

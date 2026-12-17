@@ -55,10 +55,10 @@ export default function AddArea() {
       <View className="p-4 gap-6">
         <Animated.View entering={FadeInDown.duration(350)} className="gap-3">
           <Input
-            placeholder="Name (e.g. Work, Fitness)"
+            placeholder="Name"
             value={name}
             onChangeText={setName}
-            textClassName="text-h2"
+            textClassName="text-body"
             weight="semibold"
           />
         </Animated.View>
@@ -66,7 +66,10 @@ export default function AddArea() {
         <Animated.View entering={FadeInDown.delay(80).duration(350)}>
           <Group>
             <ColorPicker color={color} onSelect={setColor} />
-            <IconPicker selectedIcon={selectedIcon} onSelect={setSelectedIcon} />
+            <IconPicker
+              selectedIcon={selectedIcon}
+              onSelect={setSelectedIcon}
+            />
           </Group>
         </Animated.View>
       </View>

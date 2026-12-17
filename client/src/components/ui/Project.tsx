@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import Text from "./Text";
 import { Project } from "@/api/project";
-import { withOpacity } from "@/data";
+import { projectIcons, withOpacity } from "@/data";
 type Props = {
   project: Project;
 };

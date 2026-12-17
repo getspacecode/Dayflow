@@ -3,7 +3,8 @@ import { BackButton } from "@/components";
 import Text from "@/components/ui/Text";
 import { withOpacity } from "@/data";
 import { useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { Ellipsis, Pen } from "lucide-react-native";
+import { Pressable, useColorScheme, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { gql, useQuery } from "urql";
 const ProjectQuery = gql`
@@ -50,12 +51,20 @@ export default function Project() {
       variables: { id },
       requestPolicy: "network-only",
     });
+  const theme = useColorScheme();
+  const iconColor = theme === "dark" ? "#fff" : "#000";
   if (fetching) return;
   if (error) console.error(error);
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="p-4">
         <BackButton />
+        <Pressable className="absolute top-0 right-18 p-2 border border-border bg-surface rounded-full">
+          <Pen size={20} color={iconColor} />
+        </Pressable>
+        <Pressable className="absolute top-0 right-6 p-2 border border-border bg-surface rounded-full">
+          <Ellipsis size={20} color={iconColor} />
+        </Pressable>
         <View className="mt-12 flex-row items-center gap-4">
           <View
             className="w-4 h-12"

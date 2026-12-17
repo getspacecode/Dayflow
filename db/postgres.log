@@ -772,3 +772,160 @@
 2026-12-12 23:44:35.828 CET [55510] LOG:  checkpoint starting: shutdown immediate
 2026-12-12 23:44:35.961 CET [55510] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.010 s, sync=0.001 s, total=0.135 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=24 kB; lsn=0/1E245E0, redo lsn=0/1E245E0
 2026-12-12 23:44:35.988 CET [55474] LOG:  database system is shut down
+2026-12-15 11:29:13.817 CET [20213] LOG:  starting PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by clang version 21.1.8, 64-bit
+2026-12-15 11:29:13.821 CET [20213] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-12-15 11:29:13.849 CET [20213] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-12-15 11:29:13.877 CET [20292] LOG:  database system was shut down at 2026-12-12 23:44:35 CET
+2026-12-15 11:29:13.923 CET [20213] LOG:  database system is ready to accept connections
+2026-12-15 11:29:14.170 CET [20303] ERROR:  database "dayflow" already exists
+2026-12-15 11:29:14.170 CET [20303] STATEMENT:  CREATE DATABASE dayflow;
+2026-12-15 11:34:13.974 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 11:34:14.986 CET [20290] LOG:  checkpoint complete: wrote 10 buffers (0.1%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.005 s, sync=0.003 s, total=1.012 s; sync files=7, longest=0.002 s, average=0.001 s; distance=49 kB, estimate=49 kB; lsn=0/1E30C38, redo lsn=0/1E30BA8
+2026-12-15 12:34:15.000 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 12:34:15.116 CET [20290] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.103 s, sync=0.003 s, total=0.117 s; sync files=2, longest=0.003 s, average=0.002 s; distance=5 kB, estimate=45 kB; lsn=0/1E320D8, redo lsn=0/1E32080
+2026-12-15 12:59:14.608 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 12:59:14.715 CET [20290] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.113 s; sync files=2, longest=0.001 s, average=0.001 s; distance=5 kB, estimate=41 kB; lsn=0/1E336F8, redo lsn=0/1E336A0
+2026-12-15 13:04:14.815 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 13:04:14.928 CET [20290] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.103 s, sync=0.001 s, total=0.113 s; sync files=2, longest=0.001 s, average=0.001 s; distance=7 kB, estimate=37 kB; lsn=0/1E35480, redo lsn=0/1E35428
+2026-12-15 13:09:15.027 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 13:09:15.643 CET [20290] LOG:  checkpoint complete: wrote 6 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.604 s, sync=0.008 s, total=0.616 s; sync files=5, longest=0.007 s, average=0.002 s; distance=33 kB, estimate=37 kB; lsn=0/1E3DA78, redo lsn=0/1E3DA20
+2026-12-15 13:14:15.742 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 13:14:15.852 CET [20290] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.101 s, sync=0.001 s, total=0.111 s; sync files=2, longest=0.001 s, average=0.001 s; distance=6 kB, estimate=34 kB; lsn=0/1E3F5D0, redo lsn=0/1E3F578
+2026-12-15 13:19:15.925 CET [20290] LOG:  checkpoint starting: time
+2026-12-15 13:19:16.135 CET [20290] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.203 s, sync=0.002 s, total=0.211 s; sync files=3, longest=0.002 s, average=0.001 s; distance=13 kB, estimate=32 kB; lsn=0/1E42D90, redo lsn=0/1E42D38
+2026-12-15 13:20:46.315 CET [20213] LOG:  received smart shutdown request
+2026-12-15 13:20:46.328 CET [20213] LOG:  received SIGHUP, reloading configuration files
+2026-12-15 13:20:46.331 CET [20213] LOG:  background worker "logical replication launcher" (PID 20298) exited with exit code 1
+2026-12-15 13:20:46.331 CET [20290] LOG:  shutting down
+2026-12-15 13:20:46.371 CET [20290] LOG:  checkpoint starting: shutdown immediate
+2026-12-15 13:20:46.458 CET [20290] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.127 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=29 kB; lsn=0/1E42E40, redo lsn=0/1E42E40
+2026-12-15 13:20:46.487 CET [20213] LOG:  database system is shut down
+2026-12-16 20:31:21.618 CET [7758] LOG:  starting PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by clang version 21.1.8, 64-bit
+2026-12-16 20:31:21.620 CET [7758] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-12-16 20:31:21.684 CET [7758] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-12-16 20:31:21.757 CET [7857] LOG:  database system was shut down at 2026-12-15 13:20:46 CET
+2026-12-16 20:31:21.770 CET [7758] LOG:  database system is ready to accept connections
+2026-12-16 20:31:21.952 CET [7876] ERROR:  database "dayflow" already exists
+2026-12-16 20:31:21.952 CET [7876] STATEMENT:  CREATE DATABASE dayflow;
+2026-12-16 20:36:21.857 CET [7855] LOG:  checkpoint starting: time
+2026-12-16 20:36:22.891 CET [7855] LOG:  checkpoint complete: wrote 10 buffers (0.1%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.004 s, sync=0.008 s, total=1.034 s; sync files=7, longest=0.006 s, average=0.002 s; distance=56 kB, estimate=56 kB; lsn=0/1E50EA8, redo lsn=0/1E50E50
+2026-12-16 20:41:21.991 CET [7855] LOG:  checkpoint starting: time
+2026-12-16 20:41:23.211 CET [7855] LOG:  checkpoint complete: wrote 12 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.209 s, sync=0.003 s, total=1.221 s; sync files=12, longest=0.001 s, average=0.001 s; distance=56 kB, estimate=56 kB; lsn=0/1E5F248, redo lsn=0/1E5F1F0
+2026-12-16 20:46:21.311 CET [7855] LOG:  checkpoint starting: time
+2026-12-16 20:46:21.422 CET [7855] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.111 s; sync files=2, longest=0.001 s, average=0.001 s; distance=4 kB, estimate=51 kB; lsn=0/1E61280, redo lsn=0/1E60230
+2026-12-16 20:51:21.514 CET [7855] LOG:  checkpoint starting: time
+2026-12-16 20:51:22.333 CET [7855] LOG:  checkpoint complete: wrote 8 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.803 s, sync=0.007 s, total=0.820 s; sync files=6, longest=0.006 s, average=0.002 s; distance=49 kB, estimate=51 kB; lsn=0/1E6C6E0, redo lsn=0/1E6C688
+2026-12-16 20:56:21.433 CET [7855] LOG:  checkpoint starting: time
+2026-12-16 20:56:21.646 CET [7855] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.202 s, sync=0.002 s, total=0.213 s; sync files=3, longest=0.002 s, average=0.001 s; distance=14 kB, estimate=47 kB; lsn=0/1E6FF18, redo lsn=0/1E6FEC0
+2026-12-16 21:01:21.745 CET [7855] LOG:  checkpoint starting: time
+2026-12-16 21:01:22.158 CET [7855] LOG:  checkpoint complete: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.402 s, sync=0.002 s, total=0.413 s; sync files=5, longest=0.001 s, average=0.001 s; distance=24 kB, estimate=45 kB; lsn=0/1E76160, redo lsn=0/1E76108
+2026-12-16 21:06:09.477 CET [7758] LOG:  received smart shutdown request
+2026-12-16 21:06:09.481 CET [7758] LOG:  received SIGHUP, reloading configuration files
+2026-12-16 21:06:09.484 CET [7758] LOG:  background worker "logical replication launcher" (PID 7875) exited with exit code 1
+2026-12-16 21:06:09.485 CET [7855] LOG:  shutting down
+2026-12-16 21:06:09.486 CET [7855] LOG:  checkpoint starting: shutdown immediate
+2026-12-16 21:06:09.503 CET [7855] LOG:  checkpoint complete: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.008 s, sync=0.003 s, total=0.019 s; sync files=5, longest=0.002 s, average=0.001 s; distance=18 kB, estimate=42 kB; lsn=0/1E7A978, redo lsn=0/1E7A978
+2026-12-16 21:06:09.519 CET [7758] LOG:  database system is shut down
+2026-12-17 10:19:38.660 CET [38557] LOG:  starting PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by clang version 21.1.8, 64-bit
+2026-12-17 10:19:38.662 CET [38557] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-12-17 10:19:38.664 CET [38557] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-12-17 10:19:38.670 CET [38563] LOG:  database system was shut down at 2026-12-16 21:06:09 CET
+2026-12-17 10:19:38.677 CET [38557] LOG:  database system is ready to accept connections
+2026-12-17 10:19:38.759 CET [38579] ERROR:  database "dayflow" already exists
+2026-12-17 10:19:38.759 CET [38579] STATEMENT:  CREATE DATABASE dayflow;
+2026-12-17 10:24:38.706 CET [38561] LOG:  checkpoint starting: time
+2026-12-17 10:24:43.043 CET [38561] LOG:  checkpoint complete: wrote 43 buffers (0.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=4.323 s, sync=0.004 s, total=4.338 s; sync files=29, longest=0.001 s, average=0.001 s; distance=187 kB, estimate=187 kB; lsn=0/1EA98F0, redo lsn=0/1EA9860
+2026-12-17 10:42:31.242 CET [38557] LOG:  received smart shutdown request
+2026-12-17 10:42:31.249 CET [38557] LOG:  received SIGHUP, reloading configuration files
+2026-12-17 10:42:31.250 CET [38557] LOG:  background worker "logical replication launcher" (PID 38566) exited with exit code 1
+2026-12-17 10:42:31.250 CET [38561] LOG:  shutting down
+2026-12-17 10:42:31.262 CET [38561] LOG:  checkpoint starting: shutdown immediate
+2026-12-17 10:42:31.288 CET [38561] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.015 s, sync=0.001 s, total=0.038 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=168 kB; lsn=0/1EA99A0, redo lsn=0/1EA99A0
+2026-12-17 10:42:31.311 CET [38557] LOG:  database system is shut down
+2026-12-17 18:14:36.526 CET [8379] LOG:  starting PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by clang version 21.1.8, 64-bit
+2026-12-17 18:14:36.527 CET [8379] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-12-17 18:14:36.539 CET [8379] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-12-17 18:14:36.554 CET [8425] LOG:  database system was shut down at 2026-12-17 10:42:31 CET
+2026-12-17 18:14:36.577 CET [8379] LOG:  database system is ready to accept connections
+2026-12-17 18:14:36.774 CET [8448] ERROR:  database "dayflow" already exists
+2026-12-17 18:14:36.774 CET [8448] STATEMENT:  CREATE DATABASE dayflow;
+2026-12-17 18:19:36.654 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:19:36.776 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.012 s, total=0.122 s; sync files=3, longest=0.009 s, average=0.004 s; distance=6 kB, estimate=6 kB; lsn=0/1EAB460, redo lsn=0/1EAB408
+2026-12-17 18:24:36.875 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:24:36.981 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.107 s; sync files=2, longest=0.001 s, average=0.001 s; distance=7 kB, estimate=7 kB; lsn=0/1EAD1F8, redo lsn=0/1EAD1A0
+2026-12-17 18:29:37.080 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:29:37.602 CET [8422] LOG:  checkpoint complete: wrote 5 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.504 s, sync=0.007 s, total=0.522 s; sync files=6, longest=0.006 s, average=0.002 s; distance=28 kB, estimate=28 kB; lsn=0/1EB4480, redo lsn=0/1EB4428
+2026-12-17 18:34:37.688 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:34:38.307 CET [8422] LOG:  checkpoint complete: wrote 6 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.607 s, sync=0.002 s, total=0.619 s; sync files=4, longest=0.002 s, average=0.001 s; distance=39 kB, estimate=39 kB; lsn=0/1EBE2F8, redo lsn=0/1EBE2A0
+2026-12-17 18:39:37.407 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:39:37.622 CET [8422] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.202 s, sync=0.002 s, total=0.215 s; sync files=3, longest=0.002 s, average=0.001 s; distance=12 kB, estimate=36 kB; lsn=0/1EC1570, redo lsn=0/1EC1518
+2026-12-17 18:44:37.712 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:44:38.133 CET [8422] LOG:  checkpoint complete: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.403 s, sync=0.008 s, total=0.422 s; sync files=5, longest=0.007 s, average=0.002 s; distance=27 kB, estimate=35 kB; lsn=0/1EC83A0, redo lsn=0/1EC8348
+2026-12-17 18:49:37.233 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:49:37.956 CET [8422] LOG:  checkpoint complete: wrote 7 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.706 s, sync=0.007 s, total=0.724 s; sync files=5, longest=0.006 s, average=0.002 s; distance=28 kB, estimate=35 kB; lsn=0/1ECF428, redo lsn=0/1ECF3D0
+2026-12-17 18:54:38.056 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:54:38.575 CET [8422] LOG:  checkpoint complete: wrote 5 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.503 s, sync=0.007 s, total=0.519 s; sync files=6, longest=0.006 s, average=0.002 s; distance=30 kB, estimate=34 kB; lsn=0/1ED6D48, redo lsn=0/1ED6CF0
+2026-12-17 18:59:38.675 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 18:59:38.782 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.101 s, sync=0.002 s, total=0.107 s; sync files=2, longest=0.001 s, average=0.001 s; distance=6 kB, estimate=31 kB; lsn=0/1ED88A8, redo lsn=0/1ED8850
+2026-12-17 19:04:38.882 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:04:38.993 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.112 s; sync files=2, longest=0.001 s, average=0.001 s; distance=8 kB, estimate=29 kB; lsn=0/1EDAA00, redo lsn=0/1EDA970
+2026-12-17 19:09:39.093 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:09:39.205 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.113 s; sync files=2, longest=0.001 s, average=0.001 s; distance=3 kB, estimate=26 kB; lsn=0/1EDB8C0, redo lsn=0/1EDB868
+2026-12-17 19:14:39.304 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:14:39.416 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.112 s; sync files=2, longest=0.002 s, average=0.001 s; distance=3 kB, estimate=24 kB; lsn=0/1EDC808, redo lsn=0/1EDC7B0
+2026-12-17 19:19:39.497 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:19:39.609 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.113 s; sync files=2, longest=0.002 s, average=0.001 s; distance=4 kB, estimate=22 kB; lsn=0/1EDD8B0, redo lsn=0/1EDD858
+2026-12-17 19:24:39.709 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:24:39.822 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.114 s; sync files=2, longest=0.001 s, average=0.001 s; distance=5 kB, estimate=20 kB; lsn=0/1EDED78, redo lsn=0/1EDED20
+2026-12-17 19:29:39.922 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:29:40.031 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.110 s; sync files=2, longest=0.001 s, average=0.001 s; distance=5 kB, estimate=19 kB; lsn=0/1EE0510, redo lsn=0/1EE04B8
+2026-12-17 19:34:39.131 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:34:39.237 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.001 s, total=0.107 s; sync files=2, longest=0.001 s, average=0.001 s; distance=6 kB, estimate=18 kB; lsn=0/1EE2030, redo lsn=0/1EE1FC0
+2026-12-17 19:39:39.298 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:39:39.512 CET [8422] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.203 s, sync=0.002 s, total=0.214 s; sync files=3, longest=0.001 s, average=0.001 s; distance=18 kB, estimate=18 kB; lsn=0/1EE6868, redo lsn=0/1EE6810
+2026-12-17 19:44:39.612 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:44:39.723 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.101 s, sync=0.002 s, total=0.112 s; sync files=2, longest=0.001 s, average=0.001 s; distance=9 kB, estimate=17 kB; lsn=0/1EE8EA0, redo lsn=0/1EE8E48
+2026-12-17 19:49:39.823 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:49:39.935 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.101 s, sync=0.001 s, total=0.113 s; sync files=2, longest=0.001 s, average=0.001 s; distance=5 kB, estimate=16 kB; lsn=0/1EEA540, redo lsn=0/1EEA4E8
+2026-12-17 19:59:40.135 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 19:59:40.241 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.107 s; sync files=2, longest=0.001 s, average=0.001 s; distance=5 kB, estimate=15 kB; lsn=0/1EEBC00, redo lsn=0/1EEBBA8
+2026-12-17 20:00:43.793 CET [8775] ERROR:  syntax error at or near "*" at character 8
+2026-12-17 20:00:43.793 CET [8775] STATEMENT:  delete * from tasks
+2026-12-17 20:04:40.342 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:04:40.756 CET [8422] LOG:  checkpoint complete: wrote 4 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.404 s, sync=0.002 s, total=0.415 s; sync files=5, longest=0.002 s, average=0.001 s; distance=16 kB, estimate=16 kB; lsn=0/1EEFD38, redo lsn=0/1EEFCE0
+2026-12-17 20:09:40.830 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:09:41.940 CET [8422] LOG:  checkpoint complete: wrote 11 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.103 s, sync=0.002 s, total=1.110 s; sync files=12, longest=0.001 s, average=0.001 s; distance=16 kB, estimate=16 kB; lsn=0/1EF3E80, redo lsn=0/1EF3E28
+2026-12-17 20:14:41.040 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:14:42.159 CET [8422] LOG:  checkpoint complete: wrote 11 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.109 s, sync=0.002 s, total=1.120 s; sync files=12, longest=0.001 s, average=0.001 s; distance=12 kB, estimate=15 kB; lsn=0/1EF7028, redo lsn=0/1EF6FD0
+2026-12-17 20:24:41.352 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:24:41.465 CET [8422] LOG:  checkpoint complete: wrote 1 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.113 s; sync files=2, longest=0.002 s, average=0.001 s; distance=7 kB, estimate=15 kB; lsn=0/1EF8CD0, redo lsn=0/1EF8C78
+2026-12-17 20:29:41.562 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:29:42.682 CET [8422] LOG:  checkpoint complete: wrote 11 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.110 s, sync=0.002 s, total=1.121 s; sync files=12, longest=0.001 s, average=0.001 s; distance=32 kB, estimate=32 kB; lsn=0/1F00E08, redo lsn=0/1F00DB0
+2026-12-17 20:34:41.782 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:34:43.101 CET [8422] LOG:  checkpoint complete: wrote 13 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.309 s, sync=0.003 s, total=1.320 s; sync files=12, longest=0.003 s, average=0.001 s; distance=46 kB, estimate=46 kB; lsn=0/1F0C6D8, redo lsn=0/1F0C680
+2026-12-17 20:35:46.871 CET [8775] ERROR:  syntax error at or near ""01a2857f-d1c5-7a62-b4ba-674ac88e70c7"" at character 41
+2026-12-17 20:35:46.871 CET [8775] STATEMENT:  delete from project where project.id is "01a2857f-d1c5-7a62-b4ba-674ac88e70c7"
+2026-12-17 20:35:54.195 CET [8775] ERROR:  relation "project" does not exist at character 13
+2026-12-17 20:35:54.195 CET [8775] STATEMENT:  delete from project where project.id = "01a2857f-d1c5-7a62-b4ba-674ac88e70c7"
+2026-12-17 20:36:03.589 CET [8775] ERROR:  column "01a2857f-d1c5-7a62-b4ba-674ac88e70c7" does not exist at character 42
+2026-12-17 20:36:03.589 CET [8775] STATEMENT:  delete from projects where projects.id = "01a2857f-d1c5-7a62-b4ba-674ac88e70c7"
+2026-12-17 20:36:19.948 CET [8775] ERROR:  syntax error at or near "equals" at character 40
+2026-12-17 20:36:19.948 CET [8775] STATEMENT:  delete from projects where projects.id equals "01a2857f-d1c5-7a62-b4ba-674ac88e70c7"
+2026-12-17 20:36:46.337 CET [8775] ERROR:  syntax error at or near "from" at character 32
+2026-12-17 20:36:46.337 CET [8775] STATEMENT:  select * from projects
+	
+	delete from projects where projects.id equals "01a2857f-d1c5-7a62-b4ba-674ac88e70c7"
+2026-12-17 20:36:51.725 CET [8775] ERROR:  syntax error at or near "from" at character 32
+2026-12-17 20:36:51.725 CET [8775] STATEMENT:  select * from projects
+	
+	delete from projects where projects.id equals "01a2857f-d1c5-7a62-b4ba-674ac88e70c7"
+2026-12-17 20:39:41.203 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:39:43.319 CET [8422] LOG:  checkpoint complete: wrote 21 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=2.106 s, sync=0.003 s, total=2.117 s; sync files=14, longest=0.002 s, average=0.001 s; distance=89 kB, estimate=89 kB; lsn=0/1F22BE0, redo lsn=0/1F22B88
+2026-12-17 20:44:41.327 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:44:42.246 CET [8422] LOG:  checkpoint complete: wrote 9 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.908 s, sync=0.003 s, total=0.920 s; sync files=10, longest=0.002 s, average=0.001 s; distance=29 kB, estimate=83 kB; lsn=0/1F2A218, redo lsn=0/1F2A1C0
+2026-12-17 20:49:41.346 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:49:42.063 CET [8422] LOG:  checkpoint complete: wrote 7 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.703 s, sync=0.007 s, total=0.718 s; sync files=8, longest=0.006 s, average=0.001 s; distance=12 kB, estimate=76 kB; lsn=0/1F2D550, redo lsn=0/1F2D4F8
+2026-12-17 20:54:41.162 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:54:41.881 CET [8422] LOG:  checkpoint complete: wrote 7 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.703 s, sync=0.007 s, total=0.720 s; sync files=5, longest=0.006 s, average=0.002 s; distance=37 kB, estimate=72 kB; lsn=0/1F36C00, redo lsn=0/1F36BA8
+2026-12-17 20:59:41.981 CET [8422] LOG:  checkpoint starting: time
+2026-12-17 20:59:42.197 CET [8422] LOG:  checkpoint complete: wrote 2 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.202 s, sync=0.002 s, total=0.216 s; sync files=3, longest=0.002 s, average=0.001 s; distance=17 kB, estimate=66 kB; lsn=0/1F3B1C8, redo lsn=0/1F3B170

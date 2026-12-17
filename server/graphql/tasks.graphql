@@ -1,5 +1,9 @@
 extend type Mutation {
   createTask(title: String!, note: String, dueAt: String!, priority: Int, projectId: ID, areaId: ID, reminder: Int, repeat: String, completed: Boolean, tags: [ID!]): Task! @guard
+  deleteTask(id: ID!): Boolean! @guard
+}
+extend type Query {
+    tasks: [Task!]! @all @guard
 }
 
 type Task {
@@ -11,7 +15,9 @@ type Task {
   reminder: Int
   repeat: String
   completed: Boolean!
+  project: Project @belongsTo
   projectId: ID @rename(attribute: "project_id")
+  area: Area @belongsTo
   areaId: ID! @rename(attribute: "area_id")
   tags: [Tag!]! @belongsToMany
 }

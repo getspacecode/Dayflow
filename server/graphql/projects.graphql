@@ -4,7 +4,7 @@ extend type Query {
 }
 
 extend type Mutation {
-  createProject(title: String!, desc: String, color: String!, icon: String!, status: String, areaId: ID!, dueAt: String): Project! @guard
+  createProject(title: String!, desc: String, color: String!, status: String, areaId: ID!, dueAt: String): Project! @guard
 }
 
 type Project {
@@ -12,7 +12,6 @@ type Project {
   title: String!
   desc: String
   color: String!
-  icon: String!
   status: String!
   startAt: String @rename(attribute: "start_at")
   dueAt: String @rename(attribute: "due_at")

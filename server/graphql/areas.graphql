@@ -17,6 +17,6 @@ type Area {
   icon: String!
   projectsCount: Int! @count(relation: "projects")
   openItemsCount: Int! @count(relation: "openTasks")
-  projects: [Project!]! @hasMany
-  unprojectedTasks: [Task!]! @hasMany
+  projects: [Project] @hasMany
+  unprojectedTasks: [Task] @hasMany
 }

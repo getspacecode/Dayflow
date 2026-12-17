@@ -9,7 +9,6 @@ export interface Project {
   title: string;
   desc?: string;
   color: string;
-  icon: IconData;
   status: ProjectStatuses;
   tasks?: Task[];
   dueAt?: Date;

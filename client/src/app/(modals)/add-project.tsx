@@ -8,8 +8,6 @@ import ModalHeader from "@/components/ui/ModalHeader";
 import Input from "@/components/common/Input";
 import Group from "@/components/ui/Group";
 import ColorPicker from "@/components/ui/ColorPicker";
-import IconPicker from "@/components/ui/IconPicker";
-import { projectIcons } from "@/data/icons";
 import DateTimePicker from "@/components/ui/DateTimePicker";
 import { Project } from "@/api/project";
 import AreaPicker from "@/components/ui/AreaPicker";
@@ -20,7 +18,6 @@ const CreateProjectDocument = gql`
     $title: String!
     $desc: String
     $color: String!
-    $icon: String!
     $status: String
     $areaId: ID!
     $dueAt: String
@@ -29,7 +26,6 @@ const CreateProjectDocument = gql`
       title: $title
       desc: $desc
       color: $color
-      icon: $icon
       status: $status
       areaId: $areaId
       dueAt: $dueAt
@@ -44,7 +40,6 @@ type CreateProjectVars = {
   title: string;
   desc: string | null;
   color: string;
-  icon: string;
   status: string;
   areaId: string;
   dueAt: string | null;
@@ -55,7 +50,6 @@ export default function AddProject() {
     title: "",
     desc: undefined,
     color: "",
-    icon: projectIcons[0],
     dueAt: new Date(),
     areaId: undefined,
     status: "active",
@@ -67,17 +61,17 @@ export default function AddProject() {
   >(CreateProjectDocument);
   if (error) console.error(error);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!data.areaId) return;
-    createProject({
+    const result = await createProject({
       title: data.title,
       desc: data.desc ?? null,
       color: data.color,
-      icon: data.icon.id,
       status: data.status,
       areaId: data.areaId,
       dueAt: data.dueAt ? data.dueAt.toISOString() : null,
     });
+    if (result.error) console.error(error);
     router.back();
   };
 
@@ -96,7 +90,7 @@ export default function AddProject() {
             placeholder="Title"
             value={data.title}
             onChangeText={(v) => setData({ ...data, title: v })}
-            textClassName="text-h2"
+            textClassName="text-body"
             weight="semibold"
           />
           <Input
@@ -113,10 +107,7 @@ export default function AddProject() {
               color={data.color}
               onSelect={(v) => setData({ ...data, color: v })}
             />
-            <IconPicker
-              selectedIcon={data.icon}
-              onSelect={(v) => setData({ ...data, icon: v })}
-            />
+
             <DateTimePicker
               date={data.dueAt ?? new Date()}
               onDateChange={(v) => setData({ ...data, dueAt: v })}

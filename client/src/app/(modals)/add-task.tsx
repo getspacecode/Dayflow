@@ -24,6 +24,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { ModalHeader } from "@/components";
 
 const CreateTaskDocument = gql`
   mutation CreateTask(
@@ -140,35 +141,19 @@ export default function AddTask() {
       repeat: data.repeat,
       tags: data.tags,
     });
+    console.log(`CREATED TASK HERE ${result.data?.createTask}`);
     if (!result.error) router.back();
   };
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible>
       <SafeAreaView className="bg-bg flex-1">
-        <ModalIndicator />
+        <ModalHeader
+          title="New task"
+          onSave={handleSave}
+          onCancel={() => router.back()}
+        />
         <ScrollView className="p-4">
-          <Animated.View
-            entering={FadeInDown.duration(350)}
-            className="flex flex-row justify-between items-center"
-          >
-            <Pressable onPress={() => router.back()}>
-              <Text weight="semibold" className="text-body text-accent">
-                Cancel
-              </Text>
-            </Pressable>
-            <Text weight="semibold" className="text-h1 text-center mr-2">
-              New task
-            </Text>
-            <Pressable onPress={handleSave} disabled={isPending}>
-              <Text
-                weight="semibold"
-                className={`text-body text-accent ${isPending ? "opacity-50" : ""}`}
-              >
-                {isPending ? "Saving..." : "Save"}
-              </Text>
-            </Pressable>
-          </Animated.View>
           {error && (
             <Text className="text-danger text-caption mt-2">
               {error.message}
@@ -179,7 +164,7 @@ export default function AddTask() {
             className="mt-8 flex gap-3"
           >
             <Input
-              textClassName="text-h1"
+              textClassName="text-body"
               weight="semibold"
               placeholder="Title"
               value={data.title}
@@ -199,7 +184,10 @@ export default function AddTask() {
             entering={FadeInDown.delay(140).duration(350)}
             className="mt-6 gap-1"
           >
-            <Text weight="semibold" className="text-text-secondary text-caption">
+            <Text
+              weight="semibold"
+              className="text-text-secondary text-caption"
+            >
               Date
             </Text>
             <Chips
@@ -224,7 +212,10 @@ export default function AddTask() {
             entering={FadeInDown.delay(210).duration(350)}
             className="mt-6 gap-1"
           >
-            <Text weight="semibold" className="text-text-secondary text-caption">
+            <Text
+              weight="semibold"
+              className="text-text-secondary text-caption"
+            >
               Priority
             </Text>
             <MultiSelect
