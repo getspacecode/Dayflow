@@ -8,19 +8,25 @@ const modalRoutes: Record<string, string> = {
   "/calendar": "/(modals)/add-event",
 };
 
-export default function AddButton() {
+export default function AddButton({ onPress }: { onPress?: () => void } = {}) {
   const pathname = usePathname();
-
   const modalRoute = modalRoutes[pathname];
 
-  if (!modalRoute) return null;
+  if (!onPress && !modalRoute) return null;
 
   return (
     <Pressable
-      onPress={() => router.push(modalRoute as any)}
-      className="z-50 absolute right-4 bottom-4 rounded-full bg-accent p-4 active:opacity-70"
+      onPress={onPress ?? (() => router.push(modalRoute as any))}
+      className="z-50 absolute right-4 bottom-4 w-15 h-15 rounded-pill bg-accent items-center justify-center active:opacity-80"
+      style={{
+        shadowColor: "#6366F1",
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 6,
+      }}
     >
-      <Plus size={24} color="#fff" strokeWidth={2.5} />
+      <Plus size={28} color="#FFFFFF" strokeWidth={2.5} />
     </Pressable>
   );
 }

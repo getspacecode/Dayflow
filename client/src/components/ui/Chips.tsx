@@ -3,8 +3,7 @@ import { View, ScrollView, Pressable, PressableProps } from "react-native";
 import { LucideIcon } from "lucide-react-native";
 import Text from "@/components/ui/Text";
 import { useColorScheme } from "nativewind";
-
-// --- Types ---
+import { getColor } from "@/data/colors";
 
 export interface ChipData {
   id: string;
@@ -28,8 +27,6 @@ interface ChipsProps {
   scrollable?: boolean;
 }
 
-// --- Single Chip Component ---
-
 export function Chip({
   label,
   selected = false,
@@ -42,43 +39,32 @@ export function Chip({
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
 
-  const baseClasses =
-    "flex-row items-center justify-center h-10 px-3 py-1.5 rounded-md border";
-  const selectedClasses = selected
-    ? "bg-accent border-accent"
-    : "bg-surface border-border active:opacity-60";
-
-  const textColor = selected ? "text-white" : "text-text-secondary";
-  const iconColor = selected ? "#FFFFFF" : isDark ? "#9CA3AF" : "#6B7280";
+  const textColor = selected ? "text-on-accent" : "text-text-primary";
+  const iconColor = selected ? "#FFFFFF" : getColor("textSecondary", isDark);
 
   return (
     <Pressable
       onPress={onPress}
-      className={`${baseClasses} ${selectedClasses} ${className || ""}`}
+      className={`flex-row items-center justify-center h-8 px-3 rounded-chip border active:opacity-70 ${
+        selected ? "bg-accent border-accent" : "bg-surface border-border"
+      } ${className || ""}`}
       {...props}
     >
       {colorDot && (
-        <Text
-          style={{ color: colorDot }}
-          className="mr-1.5 text-[16px] leading-none"
-        >
-          ●
-        </Text>
+        <View
+          className="mr-1.5 w-2 h-2 rounded-pill"
+          style={{ backgroundColor: colorDot }}
+        />
       )}
 
       {Icon && <Icon size={14} color={iconColor} className="mr-1.5" />}
 
-      <Text
-        className={`text-caption ${Icon && "ml-2"} font-medium ${textColor}`}
-        style={{ lineHeight: 18 }}
-      >
+      <Text weight="semibold" className={`text-caption ${textColor}`}>
         {label}
       </Text>
     </Pressable>
   );
 }
-
-// --- Chips Wrapper Component ---
 
 export default function Chips({
   data,
@@ -86,20 +72,16 @@ export default function Chips({
   onSelect,
   scrollable = true,
 }: ChipsProps) {
-  const renderChips = () => (
-    <View className="flex-row border flex-wrap gap-2 py-2">
-      {data.map((item) => (
-        <Chip
-          key={item.id}
-          label={item.label}
-          icon={item.icon}
-          colorDot={item.colorDot}
-          selected={selectedId === item.id}
-          onPress={() => onSelect?.(item.id)}
-        />
-      ))}
-    </View>
-  );
+  const items = data.map((item) => (
+    <Chip
+      key={item.id}
+      label={item.label}
+      icon={item.icon}
+      colorDot={item.colorDot}
+      selected={selectedId === item.id}
+      onPress={() => onSelect?.(item.id)}
+    />
+  ));
 
   if (scrollable) {
     return (
@@ -107,23 +89,11 @@ export default function Chips({
         horizontal
         style={{ flexGrow: 0 }}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16 }}
       >
-        <View className="flex-row gap-2">
-          {data.map((item) => (
-            <Chip
-              key={item.id}
-              label={item.label}
-              icon={item.icon}
-              colorDot={item.colorDot}
-              selected={selectedId === item.id}
-              onPress={() => onSelect?.(item.id)}
-            />
-          ))}
-        </View>
+        <View className="flex-row gap-2">{items}</View>
       </ScrollView>
     );
   }
 
-  return renderChips();
+  return <View className="flex-row flex-wrap gap-2">{items}</View>;
 }

@@ -10,7 +10,7 @@ export default function AuthLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       {screens.map((screen) => (
-        <Stack.Screen name={screen.name} />
+        <Stack.Screen key={screen.name} name={screen.name} />
       ))}
     </Stack>
   );

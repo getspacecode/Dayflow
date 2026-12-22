@@ -5,7 +5,7 @@ import { Mail } from "lucide-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { gql, useMutation } from "urql";
-import Text from "@/components/common/Text";
+import Text from "@/components/ui/Text";
 import BackButton from "@/components/layout/BackButton";
 import { MeData, MeDocument } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
@@ -82,15 +82,13 @@ export default function VerifyEmail() {
 
           <Text
             weight="semibold"
-            className="text-h1 mt-6 text-center text-text-primary"
+            className="text-h1 mt-8 text-center text-text-primary"
           >
             Check your inbox
           </Text>
 
-          <Text className="text-text-secondary text-body mt-4 text-center px-4">
-            We sent a link to{" "}
-            <Text className="text-text-primary font-bold">{displayEmail}</Text>
-            {"\n"}Open it to confirm your email.
+          <Text className="text-text-secondary text-body mt-4 text-center px-6">
+            We sent a link to {displayEmail}.{"\n"}Open it to confirm your email.
           </Text>
         </Animated.View>
 
@@ -100,10 +98,10 @@ export default function VerifyEmail() {
         >
           <Pressable
             onPress={handleOpenMail}
-            className="w-full bg-accent flex-row gap-2 items-center justify-center py-3.5 rounded-xl active:opacity-80"
+            className="w-full h-14 bg-accent flex-row gap-2 items-center justify-center rounded-card active:opacity-80"
           >
-            <Mail size={20} color="#FFFFFF" className="mr-2" />
-            <Text className="font-bold text-white text-body">
+            <Mail size={20} color="#FFFFFF" />
+            <Text weight="semibold" className="text-on-accent text-body">
               Open mail app
             </Text>
           </Pressable>
@@ -111,9 +109,9 @@ export default function VerifyEmail() {
           <Pressable
             onPress={handleResend}
             disabled={isResending}
-            className="w-full bg-surface border border-border items-center justify-center py-3.5 rounded-xl active:opacity-60"
+            className="w-full h-14 bg-surface border border-border items-center justify-center rounded-card active:opacity-60"
           >
-            <Text className="font-bold text-text-primary text-body">
+            <Text weight="semibold" className="text-text-primary text-body">
               {isResending ? "Sending..." : "Send the link again"}
             </Text>
           </Pressable>
@@ -122,7 +120,7 @@ export default function VerifyEmail() {
             onPress={() => router.replace("/login")}
             className="mt-2 items-center py-2"
           >
-            <Text className="text-accent font-bold text-caption">
+            <Text weight="semibold" className="text-accent text-body">
               Use a different email
             </Text>
           </Pressable>

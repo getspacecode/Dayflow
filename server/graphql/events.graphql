@@ -1,0 +1,63 @@
+extend type Query {
+  events: [Event!]! @all @guard
+  event(id: ID! @eq): Event @find(model: "App\\Models\\Event") @guard
+}
+
+extend type Mutation {
+  createEvent(
+    title: String!
+    note: String
+    date: String!
+    startTime: String!
+    endTime: String!
+    allDay: Boolean
+    location: String
+    reminder: Int
+    repeat: String
+    attendees: [String!]
+    projectId: ID
+    areaId: ID
+  ): Event! @guard
+
+  updateEvent(
+    id: ID!
+    title: String!
+    note: String
+    date: String!
+    startTime: String!
+    endTime: String!
+    allDay: Boolean
+    location: String
+    reminder: Int
+    repeat: String
+    attendees: [String!]
+    projectId: ID
+    areaId: ID
+  ): Event! @guard
+
+  deleteEvent(id: ID!): Boolean! @guard
+}
+
+type Event {
+  id: ID!
+  title: String!
+  note: String
+  date: String!
+  startTime: String! @rename(attribute: "start_time")
+  endTime: String! @rename(attribute: "end_time")
+  allDay: Boolean! @rename(attribute: "all_day")
+  location: String
+  reminder: Int @rename(attribute: "remember")
+  repeat: String!
+  notificationId: String @rename(attribute: "notification_id")
+  project: Project @belongsTo
+  projectId: ID @rename(attribute: "project_id")
+  area: Area @belongsTo
+  areaId: ID @rename(attribute: "area_id")
+  attendees: [EventAttendee!]! @hasMany
+}
+
+type EventAttendee {
+  id: ID!
+  name: String!
+}

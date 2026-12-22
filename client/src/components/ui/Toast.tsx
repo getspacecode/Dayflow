@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Text from "./Text";
+import Text from "@/components/ui/Text";
 import { Animated, Dimensions, Easing, PanResponder, View } from "react-native";
+import { useTheme } from "@/context/ThemeContext";
+import { ACCENTS } from "@/data/colors";
+
 let show: ((message: string) => void) | null = null;
 
 export function toast(message: string) {
@@ -10,6 +13,9 @@ export function toast(message: string) {
 
 export function Toaster() {
   const [current, setCurrent] = useState({ id: 0, message: "" });
+  const hide = useCallback(() => {
+    setCurrent((prev) => ({ ...prev, message: "" }));
+  }, []);
 
   useEffect(() => {
     show = (message) => setCurrent((prev) => ({ id: prev.id + 1, message }));
@@ -21,11 +27,7 @@ export function Toaster() {
   if (!current.message) return null;
 
   return (
-    <ToastView
-      key={current.id}
-      message={current.message}
-      onHide={() => setCurrent((prev) => ({ ...prev, message: "" }))}
-    />
+    <ToastView key={current.id} message={current.message} onHide={hide} />
   );
 }
 
@@ -37,8 +39,10 @@ function ToastView({
   onHide: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const progress = useRef(new Animated.Value(1)).current;
-  const position = useRef(new Animated.ValueXY()).current;
+  const [progress] = useState(() => new Animated.Value(1));
+  const [position] = useState(() => new Animated.ValueXY());
+  const { isDark, accent } = useTheme();
+  const accentColor = ACCENTS[accent][isDark ? "dark" : "light"];
 
   useEffect(() => {
     const animation = Animated.timing(progress, {
@@ -53,33 +57,33 @@ function ToastView({
     });
 
     return () => animation.stop();
-  }, []);
+  }, [onHide, progress]);
 
-  const slideOut = (x: number, y: number) => {
-    Animated.timing(position, {
-      toValue: { x, y },
-      duration: 200,
-      useNativeDriver: false,
-    }).start(({ finished }) => {
-      if (finished) onHide();
-    });
-  };
+  const panResponder = useMemo(() => {
+    const slideOut = (x: number, y: number) => {
+      Animated.timing(position, {
+        toValue: { x, y },
+        duration: 200,
+        useNativeDriver: false,
+      }).start(({ finished }) => {
+        if (finished) onHide();
+      });
+    };
 
-  const slideBack = () => {
-    Animated.spring(position, {
-      toValue: { x: 0, y: 0 },
-      useNativeDriver: false,
-    }).start();
-  };
+    const slideBack = () => {
+      Animated.spring(position, {
+        toValue: { x: 0, y: 0 },
+        useNativeDriver: false,
+      }).start();
+    };
 
-  const panResponder = useRef(
-    PanResponder.create({
+    return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderMove: (_, { dx, dy }) => {
         const horizontal = Math.abs(dx) > Math.abs(dy);
         position.setValue({
           x: horizontal ? dx : 0,
-          y: horizontal ? 0 : Math.min(dy, 0), // only up
+          y: horizontal ? 0 : Math.min(dy, 0),
         });
       },
       onPanResponderRelease: (_, { dx, dy }) => {
@@ -94,8 +98,8 @@ function ToastView({
         else slideBack();
       },
       onPanResponderTerminate: slideBack,
-    }),
-  ).current;
+    });
+  }, [onHide, position]);
 
   const width = progress.interpolate({
     inputRange: [0, 1],
@@ -113,10 +117,14 @@ function ToastView({
         transform: position.getTranslateTransform(),
       }}
     >
-      <View className="rounded-xl bg-[#1C1B1F] px-4">
-        <Text className="py-4 text-body text-white">{message}</Text>
+      <View
+        className={`rounded-card px-4 overflow-hidden border ${
+          isDark ? "bg-surface border-border" : "bg-text-primary border-transparent"
+        }`}
+      >
+        <Text className="py-4 text-body text-on-accent">{message}</Text>
         <Animated.View
-          style={{ width, height: 2, backgroundColor: "#818CF8" }}
+          style={{ width, height: 2, backgroundColor: accentColor }}
         />
       </View>
     </Animated.View>

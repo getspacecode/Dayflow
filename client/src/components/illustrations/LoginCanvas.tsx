@@ -18,7 +18,7 @@ export default function LoginCanvas() {
   };
 
   return (
-    <View className="w-full h-[120px] items-center justify-center">
+    <View className="w-full h-30 items-center justify-center">
       <Svg width="100%" height="100%" viewBox="0 0 350 120" fill="none">
         {/* Horizontal background line */}
         <Line

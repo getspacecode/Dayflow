@@ -1,0 +1,54 @@
+extend type Query {
+  goals: [Goal!]! @all @guard
+  goal(id: ID! @eq): Goal @find(model: "App\\Models\\Goal") @guard
+}
+
+extend type Mutation {
+  createGoal(
+    title: String!
+    measureType: String
+    targetValue: Float!
+    startValue: Float
+    unit: String
+    deadline: String
+    areaId: ID
+    projectId: ID
+  ): Goal! @guard
+
+  updateGoal(
+    id: ID!
+    title: String!
+    measureType: String
+    targetValue: Float
+    startValue: Float
+    unit: String
+    deadline: String
+    areaId: ID
+    projectId: ID
+  ): Goal! @guard
+
+  deleteGoal(id: ID!): Boolean! @guard
+
+  updateGoalProgress(
+    id: ID!
+    currentValue: Float!
+    note: String
+  ): Goal! @guard
+}
+
+type Goal {
+  id: ID!
+  title: String!
+  measureType: String! @rename(attribute: "measure_type")
+  targetValue: Float! @rename(attribute: "target_value")
+  startValue: Float! @rename(attribute: "start_value")
+  currentValue: Float! @rename(attribute: "current_value")
+  unit: String
+  note: String
+  deadline: String
+  areaId: ID @rename(attribute: "area_id")
+  area: Area @belongsTo
+  projectId: ID @rename(attribute: "project_id")
+  project: Project @belongsTo
+  createdAt: String @rename(attribute: "created_at")
+}

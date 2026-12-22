@@ -1,22 +1,26 @@
-import BackButton from "@/components/layout/BackButton";
-import AccentColorSelector from "@/components/ui/AccentColorSelector";
-import Text from "@/components/common/Text";
-import ThemeSelector from "@/components/ui/ThemeSelector";
-import { ACCENTS, getColor } from "@/data/colors";
+import AccentColorSelector from "@/components/selectors/AccentColorSelector";
+import Header from "@/components/ui/Header";
+import Text from "@/components/ui/Text";
+import Switch from "@/components/ui/Switch";
+import ThemeSelector from "@/components/selectors/ThemeSelector";
+import { getColor, withOpacity } from "@/data/colors";
 import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
 import {
   Bell,
   CalendarDays,
   ChevronRight,
   Download,
   Globe,
+  LogOut,
   Trash2,
 } from "lucide-react-native";
 import { ReactNode, useEffect, useState } from "react";
-import { Pressable, ScrollView, Switch, View } from "react-native";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Notifications from "expo-notifications";
+
 async function requestNotificationPermission() {
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
@@ -30,6 +34,7 @@ async function getNotificationsPermission() {
   const { status } = await Notifications.getPermissionsAsync();
   return status === "granted";
 }
+
 function Row({
   icon,
   title,
@@ -46,29 +51,33 @@ function Row({
   onPress?: () => void;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      className={`flex-row items-center justify-between px-4 py-4 active:opacity-60 ${
-        isLast ? "" : "border-b border-border"
-      }`}
-    >
-      <View className="flex-row items-center gap-3">
-        {icon}
-        <Text className={`text-body ${danger ? "text-danger" : ""}`}>
-          {title}
-        </Text>
-      </View>
-      <View className="flex-row items-center gap-2">{right}</View>
-    </Pressable>
+    <>
+      <Pressable
+        onPress={onPress}
+        className="flex-row items-center justify-between px-4 py-4 active:opacity-60"
+      >
+        <View className="flex-row items-center gap-3">
+          {icon}
+          <Text
+            className={`text-body ${danger ? "text-danger" : "text-text-primary"}`}
+          >
+            {title}
+          </Text>
+        </View>
+        <View className="flex-row items-center gap-2">{right}</View>
+      </Pressable>
+      {!isLast && <View className="h-px bg-border ml-12" />}
+    </>
   );
 }
 
 export default function Settings() {
-  const { isDark, accent } = useTheme();
+  const { isDark } = useTheme();
+  const { logout } = useAuth();
   const [notifications, setNotifications] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const iconColor = getColor("textSecondary", isDark);
-  const accentColor = ACCENTS[accent][isDark ? "dark" : "light"];
 
   const value = (text: string) => (
     <>
@@ -76,14 +85,15 @@ export default function Settings() {
       <ChevronRight size={20} color={iconColor} />
     </>
   );
+
   useEffect(() => {
     async function checkPermission() {
       const status = await getNotificationsPermission();
       setNotifications(status);
     }
-
     checkPermission();
   }, []);
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <ScrollView
@@ -91,32 +101,20 @@ export default function Settings() {
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
-        <BackButton />
-        <Animated.View
-          entering={FadeInDown.duration(400)}
-          className="mt-1 ml-17"
-        >
-          <Text weight="bold" className="text-h1">
-            Settings
-          </Text>
-        </Animated.View>
+        <Header title="Settings" />
 
         <Animated.View
           entering={FadeInDown.delay(60).duration(400)}
           className="mt-6"
         >
-          <Text weight="semibold" className="text-h2 mb-3">
+          <Text weight="semibold" className="text-h2 text-text-primary mb-3">
             Appearance
           </Text>
-          <View className="bg-surface border border-border rounded-md p-4 gap-4">
-            <View className="gap-3">
-              <Text>Theme</Text>
-              <ThemeSelector />
-            </View>
-            <View className="gap-3">
-              <Text>Accent</Text>
-              <AccentColorSelector />
-            </View>
+          <View className="bg-surface border border-border rounded-card p-4">
+            <Text className="text-body text-text-primary mb-2">Theme</Text>
+            <ThemeSelector />
+            <Text className="text-body text-text-primary mt-4 mb-2">Accent</Text>
+            <AccentColorSelector />
           </View>
         </Animated.View>
 
@@ -124,10 +122,10 @@ export default function Settings() {
           entering={FadeInDown.delay(140).duration(400)}
           className="mt-6"
         >
-          <Text weight="semibold" className="text-h2 mb-3">
+          <Text weight="semibold" className="text-h2 text-text-primary mb-3">
             Preferences
           </Text>
-          <View className="bg-surface border border-border rounded-md overflow-hidden">
+          <View className="bg-surface border border-border rounded-card overflow-hidden">
             <Row
               icon={<Bell size={20} color={iconColor} />}
               title="Notifications"
@@ -138,12 +136,6 @@ export default function Settings() {
                     const status = await requestNotificationPermission();
                     setNotifications(status);
                   }}
-                  trackColor={{
-                    false: getColor("border", isDark),
-                    true: accentColor,
-                  }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor={getColor("border", isDark)}
                 />
               }
             />
@@ -165,10 +157,10 @@ export default function Settings() {
           entering={FadeInDown.delay(220).duration(400)}
           className="mt-6"
         >
-          <Text weight="semibold" className="text-h2 mb-3">
+          <Text weight="semibold" className="text-h2 text-text-primary mb-3">
             Your data
           </Text>
-          <View className="bg-surface border border-border rounded-md overflow-hidden">
+          <View className="bg-surface border border-border rounded-card overflow-hidden">
             <Row
               icon={<Download size={20} color={iconColor} />}
               title="Export my data"
@@ -186,12 +178,72 @@ export default function Settings() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(300).duration(400)}>
+        <Animated.View entering={FadeInDown.delay(280).duration(400)}>
           <Text className="text-center text-text-secondary text-caption mt-6">
             Calendar sync only reads your calendar.
           </Text>
+          <Pressable
+            onPress={() => setLogoutOpen(true)}
+            className="mt-4 w-full h-14 bg-surface border border-border rounded-card flex-row items-center justify-center gap-2 active:opacity-60"
+          >
+            <LogOut size={20} color={getColor("textPrimary", isDark)} />
+            <Text weight="semibold" className="text-body text-text-primary">
+              Log out
+            </Text>
+          </Pressable>
         </Animated.View>
       </ScrollView>
+
+      <Modal
+        visible={logoutOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLogoutOpen(false)}
+      >
+        <Pressable
+          onPress={() => setLogoutOpen(false)}
+          className="flex-1 bg-overlay items-center justify-center px-8"
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            className="w-full bg-surface rounded-sheet p-6 items-center"
+          >
+            <View
+              className="w-16 h-16 rounded-pill items-center justify-center mb-4"
+              style={{ backgroundColor: withOpacity("#F59E0B", 0.15) }}
+            >
+              <LogOut size={28} color="#F59E0B" />
+            </View>
+            <Text weight="semibold" className="text-h1 text-text-primary">
+              Log out?
+            </Text>
+            <Text className="text-text-secondary text-body text-center mt-3">
+              You will need to sign in again to access your items.
+            </Text>
+            <View className="flex-row gap-3 mt-6 w-full">
+              <Pressable
+                onPress={() => setLogoutOpen(false)}
+                className="flex-1 h-14 rounded-card bg-surface border border-border items-center justify-center active:opacity-60"
+              >
+                <Text weight="semibold" className="text-body text-text-primary">
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={async () => {
+                  setLogoutOpen(false);
+                  await logout();
+                }}
+                className="flex-1 h-14 rounded-card bg-warning items-center justify-center active:opacity-80"
+              >
+                <Text weight="semibold" className="text-body text-on-accent">
+                  Log out
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }

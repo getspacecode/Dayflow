@@ -1,18 +1,27 @@
 import { Pressable } from "react-native";
-import { ArrowLeft } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { router } from "expo-router";
-import { useColorScheme } from "nativewind";
+import { useTheme } from "@/context/ThemeContext";
+import { getColor } from "@/data/colors";
 
-export default function BackButton() {
-  const { colorScheme } = useColorScheme();
-  const iconColor = colorScheme === "dark" ? "#F9FAFB" : "#111827";
+export default function BackButton({
+  floating = true,
+  onPress,
+}: {
+  floating?: boolean;
+  onPress?: () => void;
+}) {
+  const { isDark } = useTheme();
+  const iconColor = getColor("textPrimary", isDark);
 
   return (
     <Pressable
-      onPress={() => router.back()}
-      className="absolute top-0 left-4 z-10 p-2 bg-surface rounded-full border border-border shadow-sm active:opacity-50"
+      onPress={onPress ?? (() => router.back())}
+      className={`${
+        floating ? "absolute top-0 left-4 z-10" : ""
+      } w-11 h-11 items-center justify-center bg-surface rounded-pill border border-border active:opacity-60`}
     >
-      <ArrowLeft size={24} color={iconColor} />
+      <ChevronLeft size={22} color={iconColor} />
     </Pressable>
   );
 }

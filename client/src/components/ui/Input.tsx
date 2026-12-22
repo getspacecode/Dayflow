@@ -47,26 +47,25 @@ export default function Input({
 
   const iconColor = isFocused
     ? getColor("accent", isDark)
-    : colorScheme === "dark"
-      ? "#6B7280"
-      : "#9CA3AF";
+    : getColor("textSecondary", isDark);
 
-  const placeholderColor = colorScheme === "dark" ? "#6B7280" : "#9CA3AF";
+  const placeholderColor = getColor("textSecondary", isDark);
 
-  // Determine if the input is currently empty to handle dynamic size
   const isEmpty = !value || value.length === 0;
-
-  // Base text uses the design body size; grow to H1 while empty when asked.
   const dynamicTextClass = dynamicSize && isEmpty ? "text-h1" : "text-body";
 
   return (
     <View
-      className={`flex-row border rounded-xl px-4 bg-surface ${
-        multiline ? "min-h-20 pt-3 pb-3 items-start" : "h-11 items-center"
-      } ${isFocused ? "border-accent" : "border-border"} ${className || ""}`}
+      className={`flex-row border bg-surface ${
+        multiline
+          ? "min-h-24 rounded-card px-4 pt-3 pb-3 items-start"
+          : "h-14 rounded-card px-4 items-center"
+      } ${isFocused ? "border-accent border-2" : "border-border"} ${
+        className || ""
+      }`}
     >
       {Icon && (
-        <View className={multiline ? "mt-1 mr-3" : "mr-3"}>
+        <View className={multiline ? "mt-0.5 mr-3" : "mr-3"}>
           <Icon size={20} color={iconColor} />
         </View>
       )}
@@ -90,18 +89,12 @@ export default function Input({
         underlineColorAndroid="transparent"
         style={[
           { fontFamily: fonts[weight], includeFontPadding: false },
-          multiline
-            ? {
-                paddingTop: 6,
-                paddingBottom: 0,
-              }
-            : undefined,
+          multiline ? { paddingTop: 2, paddingBottom: 0 } : undefined,
           style,
         ]}
-        // Apply the dynamic text class, then the custom textClassName override
         className={`flex-1 text-text-primary ${dynamicTextClass} ${
           textClassName || ""
-        } ${multiline ? "min-h-14" : "h-full"}`}
+        } ${multiline ? "min-h-16" : "h-full"}`}
       />
 
       {isPassword && !multiline && (

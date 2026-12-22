@@ -1,20 +1,13 @@
 import { Project } from "@/api/project";
-import BackButton from "@/components/layout/BackButton";
-import Text from "@/components/common/Text";
-import { getColor } from "@/data/colors";
+import Header from "@/components/ui/Header";
+import Text from "@/components/ui/Text";
 import { router } from "expo-router";
-import { Plus } from "lucide-react-native";
 import { gql, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
-import {
-  ActivityIndicator,
-  Pressable,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { ProjectComponent } from "@/components";
+import { ProjectCard } from "@/components";
 
 const ProjectsQuery = gql`
   query ProjectsList {
@@ -35,7 +28,6 @@ const ProjectsQuery = gql`
 type ProjectsListData = { projects: Project[] };
 
 export default function Projects() {
-  const theme = useColorScheme();
   const [{ data, error: err, fetching }, reexecute] =
     useQuery<ProjectsListData>({
       query: ProjectsQuery,
@@ -46,19 +38,11 @@ export default function Projects() {
   return (
     <SafeAreaView className="bg-bg flex-1">
       <View className="flex-1 p-4">
-        <BackButton />
-        <Pressable
-          onPress={() => router.push("/(modals)/add-project")}
-          className="absolute top-0 right-4 border p-2 border-border bg-surface rounded-full"
-        >
-          <Plus color={getColor("textPrimary", theme === "dark")} />
-        </Pressable>
-        <Animated.View entering={FadeInDown.duration(400)} className="mt-12">
-          <Text weight="bold" className="text-display">
-            Projects
-          </Text>
-        </Animated.View>
-        <View className="gap-3 mt-7">
+        <Header
+          title="Projects"
+          add={{ enabled: true, fn: () => router.push("/(modals)/add-project") }}
+        />
+        <View className="gap-3 mt-6">
           {fetching && !data ? (
             <ActivityIndicator className="mt-4" />
           ) : data?.projects.length ? (
@@ -71,7 +55,7 @@ export default function Projects() {
                   className="active:bg-border"
                   onPress={() => router.push(`/(tabs)/profile/projects/${p.id}`)}
                 >
-                  <ProjectComponent project={p} />
+                  <ProjectCard project={p} />
                 </Pressable>
               </Animated.View>
             ))
@@ -82,7 +66,7 @@ export default function Projects() {
           )}
         </View>
         <Animated.View entering={FadeIn.delay(260).duration(400)}>
-          <Text className="text-center text-text-secondary text-caption mt-6">
+          <Text className="text-center text-text-secondary text-caption mt-8">
             Each segment is one item.
           </Text>
         </Animated.View>

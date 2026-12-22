@@ -12,15 +12,18 @@ export default function SegmentedProgress({
   color: string;
   segments?: number;
 }) {
+  const count = Math.max(1, segments);
   const filled =
-    total > 0 ? Math.max(0, Math.min(segments, Math.round((value / total) * segments))) : 0;
+    total > 0
+      ? Math.max(0, Math.min(count, Math.round((value / total) * count)))
+      : 0;
 
   return (
     <View className="flex-row gap-1">
-      {Array.from({ length: segments }).map((_, i) => (
+      {Array.from({ length: count }).map((_, i) => (
         <View
           key={i}
-          className="flex-1 h-1.5 rounded-full"
+          className="flex-1 h-1.5 rounded-2xs"
           style={{
             backgroundColor: i < filled ? color : withOpacity(color, 0.2),
           }}

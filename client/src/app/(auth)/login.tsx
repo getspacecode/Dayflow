@@ -1,7 +1,7 @@
 import LoginCanvas from "@/components/illustrations/LoginCanvas";
-import Text from "@/components/common/Text";
-import Input from "@/components/common/Input";
-import SocialAuth from "@/components/common/SocialAuth";
+import Text from "@/components/ui/Text";
+import Input from "@/components/ui/Input";
+import SocialAuth from "@/components/auth/SocialAuth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import { Lock, Mail } from "lucide-react-native";
@@ -108,8 +108,8 @@ export default function Login() {
           </Animated.View>
 
           {error && (
-            <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
-              <Text className="text-danger text-caption font-medium">
+            <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-card">
+              <Text weight="medium" className="text-danger text-caption">
                 {error.message}
               </Text>
             </View>
@@ -164,7 +164,7 @@ export default function Login() {
             </View>
 
             <Link href={"/forgot-password"}>
-              <Text weight="bold" className="text-accent text-body">
+              <Text weight="semibold" className="text-accent text-body pr-1">
                 Forgot password?
               </Text>
             </Link>
@@ -174,14 +174,14 @@ export default function Login() {
             <Pressable
               onPress={() => handleSubmit(onSubmit)()}
               disabled={isLoading}
-              className={`w-full mt-6 rounded-md py-3 flex-row justify-center items-center ${
+              className={`w-full mt-6 h-14 rounded-card flex-row justify-center items-center ${
                 isLoading ? "bg-accent/70" : "bg-accent active:opacity-80"
               }`}
             >
               {isLoading && (
                 <ActivityIndicator color="#FFFFFF" className="mr-2" />
               )}
-              <Text className="text-center text-white font-bold">
+              <Text weight="semibold" className="text-center text-on-accent text-body">
                 {isLoading ? "Logging in..." : "Log in"}
               </Text>
             </Pressable>
@@ -192,10 +192,12 @@ export default function Login() {
           </Animated.View>
 
           <Animated.View entering={FadeIn.delay(400)} className="mt-auto">
-            <Text className="text-center pb-4 text-text-secondary">
+            <Text className="text-center pb-4 text-text-secondary text-body">
               New here?{" "}
               <Link href={"/registration"}>
-                <Text className="text-accent font-bold">Create an account</Text>
+                <Text weight="semibold" className="text-accent text-body">
+                  Create an account
+                </Text>
               </Link>
             </Text>
           </Animated.View>

@@ -1,23 +1,21 @@
-import ModalIndicator from "@/components/decoration/ModalIndicator";
-import AreaPicker from "@/components/ui/AreaPicker";
-import Chips from "@/components/forms/Chips";
-import DateTimePicker from "@/components/ui/DateTimePicker";
+import AreaPicker from "@/components/selectors/AreaPicker";
+import Chips from "@/components/ui/Chips";
+import DateTimePicker from "@/components/selectors/DateTimePicker";
 import Group from "@/components/ui/Group";
-import Input from "@/components/common/Input";
-import MultiSelect from "@/components/forms/MultiSelect";
-import ProjectSelector from "@/components/ui/ProjectSelector";
-import ReminderSelector from "@/components/ui/ReminderSelector";
-import RepeatSelector from "@/components/ui/RepeatSelector";
-import TagSelector from "@/components/ui/TagSelector";
-import Text from "@/components/common/Text";
-import TimeSelector from "@/components/ui/TimeSelector";
+import Input from "@/components/ui/Input";
+import MultiSelect from "@/components/ui/MultiSelect";
+import ProjectSelector from "@/components/selectors/ProjectSelector";
+import ReminderSelector from "@/components/selectors/ReminderSelector";
+import RepeatSelector from "@/components/selectors/RepeatSelector";
+import TagSelector from "@/components/selectors/TagSelector";
+import Text from "@/components/ui/Text";
+import TimePicker from "@/components/selectors/TimePicker";
 import { router } from "expo-router";
 import { Calendar } from "lucide-react-native";
 import { useState } from "react";
 import { gql, useMutation } from "urql";
 import {
   Keyboard,
-  Pressable,
   ScrollView,
   TouchableWithoutFeedback,
   View,
@@ -25,6 +23,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { ModalHeader } from "@/components";
+import {
+  SetTaskNotificationDocument,
+  SetTaskNotificationData,
+  SetTaskNotificationVars,
+} from "@/api/task";
+import { scheduleTaskNotification } from "@/data/tasksNotifications";
 
 const CreateTaskDocument = gql`
   mutation CreateTask(
@@ -106,10 +110,13 @@ export default function AddTask() {
     repeat: "never",
   });
 
-  const [{ fetching: isPending, error }, createTask] = useMutation<
-    CreateTaskData,
-    CreateTaskVars
-  >(CreateTaskDocument);
+  const [{ error }, createTask] = useMutation<CreateTaskData, CreateTaskVars>(
+    CreateTaskDocument,
+  );
+  const [, setTaskNotification] = useMutation<
+    SetTaskNotificationData,
+    SetTaskNotificationVars
+  >(SetTaskNotificationDocument);
 
   const handleDateChip = (id: string) => {
     setSelectedChip(id);
@@ -141,8 +148,21 @@ export default function AddTask() {
       repeat: data.repeat,
       tags: data.tags,
     });
-    console.log(`CREATED TASK HERE ${result.data?.createTask}`);
-    if (!result.error) router.back();
+    const created = result.data?.createTask;
+    if (result.error || !created) return;
+
+    const notificationId = await scheduleTaskNotification({
+      id: created.id,
+      title: data.title.trim(),
+      dueAt: data.date,
+      completed: false,
+      notificationId: null,
+    });
+    if (notificationId) {
+      await setTaskNotification({ id: created.id, notificationId });
+    }
+
+    router.back();
   };
 
   return (
@@ -197,12 +217,12 @@ export default function AddTask() {
             />
 
             {selectedChip === "pick-date" && (
-              <View className="mt-4 bg-surface border border-border p-2 rounded-md">
+              <View className="mt-4 bg-surface border border-border p-2 rounded-card">
                 <DateTimePicker
                   date={data.date}
-                  onDateChange={(v) =>
-                    setData((prev) => ({ ...prev, date: v }))
-                  }
+                  onDateChange={(v) => {
+                    if (v) setData((prev) => ({ ...prev, date: v }));
+                  }}
                 />
               </View>
             )}
@@ -255,7 +275,7 @@ export default function AddTask() {
                 />
               )}
               {isTimeChip && (
-                <TimeSelector
+                <TimePicker
                   date={data.date}
                   onTimeChange={(hours, minutes) =>
                     setData((prev) => {

@@ -1,6 +1,6 @@
-import { Pressable, View } from "react-native";
-import ModalIndicator from "../decoration/ModalIndicator";
-import Text from "./Text";
+import { Platform, Pressable, View } from "react-native";
+import ModalIndicator from "@/components/layout/ModalIndicator";
+import Text from "@/components/ui/Text";
 
 interface ModalHeaderProps {
   onSave?: () => void;
@@ -19,9 +19,9 @@ export default function ModalHeader({
 }: ModalHeaderProps) {
   return (
     <>
-      <ModalIndicator />
+      {Platform.OS !== "ios" && <ModalIndicator />}
 
-      <View className="flex-row justify-between items-center px-4 pb-2 pt-6">
+      <View className="flex-row justify-between items-center px-4 pb-2 pt-5">
         <Pressable
           onPress={onCancel}
           hitSlop={10}
@@ -31,7 +31,7 @@ export default function ModalHeader({
         </Pressable>
 
         <View className="items-center">
-          <Text weight="bold" className="text-h1 text-text-primary">
+          <Text weight="semibold" className="text-h2 text-text-primary">
             {title}
           </Text>
         </View>
@@ -40,9 +40,11 @@ export default function ModalHeader({
           onPress={onSave}
           disabled={isSaving || disabled}
           hitSlop={10}
-          className={`active:opacity-60 flex-1 items-end ${isSaving || disabled ? "opacity-50" : ""}`}
+          className={`active:opacity-60 flex-1 items-end ${
+            isSaving || disabled ? "opacity-50" : ""
+          }`}
         >
-          <Text weight="bold" className="text-accent text-body">
+          <Text weight="semibold" className="text-accent text-body">
             Save
           </Text>
         </Pressable>

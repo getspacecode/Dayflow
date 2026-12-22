@@ -1,205 +1,305 @@
-import Input from "@/components/common/Input";
-import Text from "@/components/common/Text";
-import AddButton from "@/components/layout/AddButton";
+import { useCallback, useMemo, useState } from "react";
 import {
-  AlarmClock,
-  Check,
-  Flag,
-  Search,
-  TrashIcon,
-} from "lucide-react-native";
-import {
+  ActivityIndicator,
   Keyboard,
   Pressable,
   ScrollView,
   TouchableWithoutFeedback,
+  useColorScheme,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { gql, useMutation, useQuery } from "urql";
+import { useQuery } from "urql";
+import { Search, X } from "lucide-react-native";
+
+import Header from "@/components/ui/Header";
+import Input from "@/components/ui/Input";
+import Text from "@/components/ui/Text";
+import AddButton from "@/components/layout/AddButton";
+import { Chip } from "@/components/ui/Chips";
+import TaskRow from "@/components/tasks/TaskRow";
+import TaskFilterModal from "@/components/tasks/TaskFilterModal";
+import { TasksQuery, type Task } from "@/api/task";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
-import { Task as TaskT } from "@/api/task";
-import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import { useState } from "react";
-import { cancelTaskNotification } from "@/data/tasksNotifications";
-import { toast } from "@/components";
+import { useTaskNotificationSync } from "@/hooks/useTaskNotificationSync";
+import { getColor } from "@/data/colors";
+import {
+  createDefaultTaskFilters,
+  getProjectFilterOptions,
+  getTagFilterOptions,
+  groupTasks,
+  hasActiveFilterChips,
+  isDefaultTaskFilters,
+  TASK_FILTERS,
+  type TaskFilters,
+  type TaskViewFilter,
+} from "@/utils/taskGroups";
 
-function Task({
-  task,
-  reexecute,
-  typeOfDateFormat = "DateTime",
+const EMPTY_TASKS: Task[] = [];
+
+function ActiveFilterChip({
+  label,
+  onRemove,
 }: {
-  task: TaskT;
-  reexecute: () => void;
-  typeOfDateFormat: "Time" | "DateTime";
+  label: string;
+  onRemove: () => void;
 }) {
-  const [swiping, setSwiping] = useState(false);
-  const dueAt = () => {
-    const date = new Date(task.dueAt);
-    if (typeOfDateFormat === "Time") {
-      return `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
-    }
-    return `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
-  };
-  const [{ fetching: deleting, error: deleteError }, deleteTask] = useMutation(
-    gql`
-      mutation DeleteTask($id: ID!) {
-        deleteTask(id: $id)
-      }
-    `,
-  );
-  const flagColor =
-    task?.priority === 0
-      ? "#ef4444"
-      : task?.priority === 1
-        ? "#f59e0b"
-        : task?.priority === 2
-          ? "#3b82f6"
-          : "#9ca3af";
-  if (deleteError) console.error(deleteError);
+  const colorScheme = useColorScheme();
+  const accentColor = getColor("accent", colorScheme === "dark");
+
   return (
-    <Swipeable
-      friction={2}
-      leftThreshold={60}
-      rightThreshold={60}
-      overshootLeft={false}
-      overshootRight={false}
-      onSwipeableOpenStartDrag={() => setSwiping(true)}
-      onSwipeableClose={() => setSwiping(false)}
-      onSwipeableWillClose={() => setSwiping(false)}
-      renderLeftActions={() => (
-        <View
-          style={{ opacity: deleting ? 0.5 : 1 }}
-          aria-disabled={deleting}
-          className="bg-success justify-center items-center px-8 py-4 mr-5"
-        >
-          <Check size={15} />
-          <Text weight="bold" className="text-[#000] text-caption">
-            Done
-          </Text>
-        </View>
-      )}
-      renderRightActions={() => (
-        <View
-          className="flex-row"
-          aria-disabled={deleting}
-          style={{ opacity: deleting ? 0.5 : 1 }}
-        >
-          <Pressable className="bg-warning justify-center items-center px-4 py-4">
-            <AlarmClock size={20} />
-            <Text className="text-[#000] text-caption">Snooze</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={async () => {
-              const id = task.id ?? "";
-              await deleteTask({ id });
-              await cancelTaskNotification(id);
-
-              toast("Deleted successfully");
-              reexecute();
-            }}
-            className="bg-danger justify-center items-center px-4 py-2"
-          >
-            <TrashIcon size={20} />
-            <Text className="text-[#000] text-caption">Delete</Text>
-          </Pressable>
-        </View>
-      )}
+    <Pressable
+      onPress={onRemove}
+      className="flex-row items-center gap-1.5 h-8 px-3 rounded-chip bg-accent/10 active:opacity-70"
     >
-      <View className="bg-bg">
-        <View className="bg-bg p-2">
-          <View
-            className={`gap-2 ${deleting && "opacity-50"}`}
-            aria-disabled={deleting}
-          >
-            <View className="flex-row gap-3 items-center">
-              <View className="border-2 rounded-full border-text-secondary w-6 h-6" />
-
-              <View className="gap-2 flex-1">
-                <Text className="text-lg">{task.title}</Text>
-
-                <View className="flex-row gap-3 items-center">
-                  <View
-                    className="w-3 h-3 rounded-[2px]"
-                    style={{
-                      backgroundColor: task.project?.color ?? task.area?.color,
-                    }}
-                  />
-                  <Text className="text-sm text-text-secondary">
-                    {task.project?.title ?? task.area?.name}
-                  </Text>
-                  <Text className="text-text-secondary text-sm">{dueAt()}</Text>
-                </View>
-              </View>
-              <View className="flex-row gap-1">
-                <Flag size={20} color={flagColor} />
-                <Text className="text-caption text-text-secondary">
-                  P{task?.priority}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-        {!swiping && <View className="h-0.5 w-11/12 bg-border self-end" />}
-      </View>
-    </Swipeable>
+      <X size={14} color={accentColor} />
+      <Text weight="semibold" className="text-caption text-accent">
+        {label}
+      </Text>
+    </Pressable>
   );
 }
+
 export default function Tasks() {
-  const [{ data, error, fetching }, reexecute] = useQuery<{ tasks: TaskT[] }>({
-    query: gql`
-      query Task {
-        tasks {
-          id
-          title
-          note
-          priority
-          dueAt
-          project {
-            title
-            color
-          }
-          area {
-            name
-            color
-          }
-        }
-      }
-    `,
+  const [filtersModalOpen, setFiltersModalOpen] = useState(false);
+  const [view, setView] = useState<TaskViewFilter>("all");
+  const [filters, setFilters] = useState<TaskFilters>(() =>
+    createDefaultTaskFilters(),
+  );
+  const [{ data, error, fetching }, reexecute] = useQuery<{ tasks: Task[] }>({
+    query: TasksQuery,
     requestPolicy: "network-only",
   });
-  if (error) console.error(error);
-  const isLoading = fetching && !data;
+  const colorScheme = useColorScheme();
+
   useFocusRefresh(reexecute);
+  useTaskNotificationSync(data?.tasks);
+
+  const tasks = data?.tasks;
+  const isLoading = fetching && !data;
+
+  const sections = useMemo(
+    () => groupTasks(tasks, view, filters),
+    [tasks, view, filters],
+  );
+
+  const projectOptions = useMemo(() => getProjectFilterOptions(tasks), [tasks]);
+  const tagOptions = useMemo(() => getTagFilterOptions(tasks), [tasks]);
+  const projectNames = useMemo(
+    () => new Map(projectOptions.map((project) => [project.id, project.title])),
+    [projectOptions],
+  );
+  const tagNames = useMemo(
+    () => new Map(tagOptions.map((tag) => [tag.id, tag.name])),
+    [tagOptions],
+  );
+
+  const activeChipFilters = hasActiveFilterChips(filters);
+  const filtersDefault = isDefaultTaskFilters(filters);
+  const priorityLabel = useMemo(
+    () =>
+      [...filters.priorities]
+        .sort((a, b) => a - b)
+        .map((priority) => `P${priority}`)
+        .join(", "),
+    [filters.priorities],
+  );
+  const matchingCount = useMemo(
+    () => sections.reduce((count, section) => count + section.items.length, 0),
+    [sections],
+  );
+
+  const handleApplyFilters = useCallback((nextFilters: TaskFilters) => {
+    setFilters(nextFilters);
+    setFiltersModalOpen(false);
+  }, []);
+
+  const handleCloseFilters = useCallback(() => {
+    setFiltersModalOpen(false);
+  }, []);
+
+  const handleClearFilters = useCallback(() => {
+    setFilters(createDefaultTaskFilters());
+    setView("all");
+  }, []);
+
+  if (error) console.error(error);
+
+  const hasAnyFilters = !filtersDefault || view !== "all";
+
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible>
       <SafeAreaView className="flex-1 bg-bg">
         <View className="flex-1 p-4">
           <AddButton />
-          <Animated.View entering={FadeInDown.duration(350)}>
-            <Text weight="bold" className="text-display">
-              Tasks
-            </Text>
-          </Animated.View>
-          <Animated.View entering={FadeInDown.delay(80).duration(350)}>
+
+          <Header
+            title="Tasks"
+            back={false}
+            filter={{
+              enabled: true,
+              fn: () => setFiltersModalOpen(true),
+              badge: !filtersDefault,
+            }}
+          />
+
+          <Animated.View entering={FadeInDown.delay(60).duration(350)}>
             <Input placeholder="Search tasks" className="mt-4" icon={Search} />
           </Animated.View>
-          <View className="mt-12" />
-          {!isLoading && (
-            <ScrollView>
-              {data?.tasks.map((t) => (
-                <Task
-                  reexecute={reexecute}
-                  typeOfDateFormat="DateTime"
-                  task={t}
-                  key={t.id}
-                />
-              ))}
+
+          <Animated.View
+            entering={FadeInDown.delay(100).duration(350)}
+            className="mt-3"
+          >
+            {activeChipFilters ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, alignItems: "center" }}
+              >
+                {filters.priorities.length > 0 ? (
+                  <ActiveFilterChip
+                    label={priorityLabel}
+                    onRemove={() =>
+                      setFilters((prev) => ({ ...prev, priorities: [] }))
+                    }
+                  />
+                ) : null}
+                {filters.projectIds.map((projectId) => (
+                  <ActiveFilterChip
+                    key={projectId}
+                    label={projectNames.get(projectId) ?? "Project"}
+                    onRemove={() =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        projectIds: prev.projectIds.filter(
+                          (id) => id !== projectId,
+                        ),
+                      }))
+                    }
+                  />
+                ))}
+                {filters.tagIds.map((tagId) => (
+                  <ActiveFilterChip
+                    key={tagId}
+                    label={`#${tagNames.get(tagId) ?? "tag"}`}
+                    onRemove={() =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        tagIds: prev.tagIds.filter((id) => id !== tagId),
+                      }))
+                    }
+                  />
+                ))}
+                <Pressable
+                  onPress={handleClearFilters}
+                  hitSlop={8}
+                  className="px-1 active:opacity-60"
+                >
+                  <Text weight="semibold" className="text-body text-accent">
+                    Clear
+                  </Text>
+                </Pressable>
+              </ScrollView>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {TASK_FILTERS.map((item) => (
+                  <Chip
+                    key={item.id}
+                    label={item.label}
+                    selected={view === item.id}
+                    onPress={() => setView(item.id)}
+                  />
+                ))}
+              </ScrollView>
+            )}
+          </Animated.View>
+
+          {!filtersDefault ? (
+            <Text className="text-caption text-text-secondary mt-2">
+              {matchingCount} of {tasks?.length ?? 0} tasks
+            </Text>
+          ) : null}
+
+          {isLoading ? (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator
+                color={getColor("accent", colorScheme === "dark")}
+              />
+            </View>
+          ) : (
+            <ScrollView
+              alwaysBounceVertical
+              overScrollMode="always"
+              keyboardShouldPersistTaps="handled"
+              style={{ flex: 1 }}
+              contentContainerStyle={{ flexGrow: 1, paddingBottom: 96 }}
+              showsVerticalScrollIndicator={false}
+              className="mt-4"
+            >
+              {sections.length === 0 ? (
+                <View className="flex-1 items-center justify-center py-20">
+                  <Text className="text-h2 text-text-secondary">
+                    {hasAnyFilters
+                      ? "No tasks match your filters"
+                      : "No tasks yet"}
+                  </Text>
+                  {!hasAnyFilters ? (
+                    <Text className="text-body text-text-secondary mt-1">
+                      Tap + to create your first task
+                    </Text>
+                  ) : null}
+                </View>
+              ) : (
+                sections.map((section) => (
+                  <Animated.View
+                    key={section.title || "all"}
+                    entering={FadeInDown.delay(80).duration(350)}
+                    className="mb-4"
+                  >
+                    {section.title ? (
+                      <View className="flex-row items-center justify-between mb-1">
+                        <Text
+                          weight="semibold"
+                          className="text-h2 text-text-primary"
+                        >
+                          {section.title}
+                        </Text>
+                        <Text className="text-body text-text-secondary">
+                          {section.items.length}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {section.items.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        reexecute={reexecute}
+                        typeOfDateFormat={section.format}
+                      />
+                    ))}
+                  </Animated.View>
+                ))
+              )}
             </ScrollView>
           )}
         </View>
+
+        {filtersModalOpen ? (
+          <TaskFilterModal
+            visible
+            tasks={tasks ?? EMPTY_TASKS}
+            view={view}
+            filters={filters}
+            onApply={handleApplyFilters}
+            onClose={handleCloseFilters}
+          />
+        ) : null}
       </SafeAreaView>
     </TouchableWithoutFeedback>
   );

@@ -1,9 +1,9 @@
-import Input from "@/components/common/Input";
-import SocialAuth from "@/components/common/SocialAuth";
-import Text from "@/components/common/Text";
+import Input from "@/components/ui/Input";
+import SocialAuth from "@/components/auth/SocialAuth";
+import Text from "@/components/ui/Text";
 import BackButton from "@/components/layout/BackButton";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, router, useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { Lock, Mail, User } from "lucide-react-native";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -148,7 +148,7 @@ export default function Registration() {
           <BackButton />
 
           <Animated.View entering={FadeInDown.duration(400)} className="flex flex-col gap-2 mt-14">
-            <Text weight="bold" className="text-display">
+            <Text weight="bold" className="text-display text-text-primary">
               Create your account
             </Text>
             <Text className="text-text-secondary text-body">
@@ -157,8 +157,8 @@ export default function Registration() {
           </Animated.View>
 
           {error && (
-            <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
-              <Text className="text-danger text-caption font-medium">
+            <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-card">
+              <Text weight="medium" className="text-danger text-caption">
                 {error.message}
               </Text>
             </View>
@@ -236,7 +236,7 @@ export default function Registration() {
                     {[0, 1, 2, 3].map((index) => (
                       <View
                         key={index}
-                        className={`flex-1 h-1.5 rounded-full ${getBarColor(
+                        className={`flex-1 h-1.5 rounded-pill ${getBarColor(
                           passGrade,
                           index,
                         )}`}
@@ -260,14 +260,14 @@ export default function Registration() {
             <Pressable
               onPress={() => handleSubmit(onSubmit)()}
               disabled={isLoading}
-              className={`w-full py-3 rounded-md mt-2 flex-row justify-center items-center ${
+              className={`w-full h-14 rounded-card mt-2 flex-row justify-center items-center ${
                 isLoading ? "bg-accent/70" : "bg-accent active:opacity-80"
               }`}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" className="mr-2" />
               ) : null}
-              <Text className="text-center font-bold text-white">
+              <Text weight="semibold" className="text-center text-on-accent text-body">
                 {isLoading ? "Creating..." : "Create account"}
               </Text>
             </Pressable>
@@ -278,10 +278,12 @@ export default function Registration() {
           </Animated.View>
 
           <Animated.View entering={FadeIn.delay(280)} className="mt-auto pb-4">
-            <Text className="text-center text-text-secondary">
+            <Text className="text-center text-text-secondary text-body">
               Already have an account?{" "}
               <Link href={"/login"}>
-                <Text className="text-accent font-bold">Log in</Text>
+                <Text weight="semibold" className="text-accent text-body">
+                  Log in
+                </Text>
               </Link>
             </Text>
           </Animated.View>

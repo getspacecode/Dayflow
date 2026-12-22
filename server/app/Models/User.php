@@ -61,6 +61,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Task::class);
     }
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+    public function goals(): HasMany
+    {
+        return $this->hasMany(Goal::class);
+    }
     protected function casts(): array
     {
         return [

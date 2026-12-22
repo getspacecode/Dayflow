@@ -1,4 +1,3 @@
-import { IconData } from "@/data/icons";
 import { Task } from "./task";
 import { Area } from "./area";
 

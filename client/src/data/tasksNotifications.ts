@@ -1,65 +1,82 @@
 import { Task } from "@/api/task";
 import * as Notifications from "expo-notifications";
 
-export async function cancelTaskNotification(taskId: string) {
-  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-
-  const matching = scheduled.filter(
-    (notification) =>
-      String(notification.content.data?.taskId) === String(taskId),
-  );
-
-  await Promise.all(
-    matching.map((notification) =>
-      Notifications.cancelScheduledNotificationAsync(notification.identifier),
-    ),
-  );
+async function canNotify() {
+  const { status } = await Notifications.getPermissionsAsync();
+  return status === "granted";
 }
 
-export async function scheduleTaskNotification(task: Task) {
-  await cancelTaskNotification(task.id ?? "");
+export async function cancelTaskNotification(
+  notificationId?: string | null,
+): Promise<void> {
+  if (!notificationId) return;
 
-  const { status } = await Notifications.getPermissionsAsync();
-
-  if (status !== "granted") return;
-
-  const date = new Date(task.dueAt);
-
-  if (date.getTime() <= Date.now()) return;
-
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Task reminder",
-      body: task.title,
-      data: {
-        taskId: String(task.id),
-      },
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date,
-    },
-  });
+  try {
+    await Notifications.cancelScheduledNotificationAsync(notificationId);
+  } catch (error) {
+    console.error("Failed to cancel task notification:", error);
+  }
 }
 
-export async function snoozeTaskNotification(task: Task, minutes = 10) {
-  await cancelTaskNotification(task.id ?? "");
+export async function scheduleTaskNotification(
+  task: Task,
+): Promise<string | null> {
+  if (!task.id || task.completed) return null;
 
-  const { status } = await Notifications.getPermissionsAsync();
+  const dueAt = new Date(task.dueAt);
+  if (Number.isNaN(dueAt.getTime()) || dueAt.getTime() <= Date.now()) {
+    return null;
+  }
 
-  if (status !== "granted") return;
+  if (!(await canNotify())) return null;
 
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Task reminder",
-      body: task.title,
-      data: {
-        taskId: String(task.id),
+  await cancelTaskNotification(task.notificationId);
+
+  try {
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Task reminder",
+        body: task.title,
+        data: {
+          taskId: String(task.id),
+        },
       },
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: new Date(Date.now() + minutes * 60 * 1000),
-    },
-  });
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: dueAt,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to schedule task notification:", error);
+    return null;
+  }
+}
+
+export async function snoozeTaskNotification(
+  task: Task,
+  minutes = 10,
+): Promise<string | null> {
+  if (!task.id) return null;
+  if (!(await canNotify())) return null;
+
+  await cancelTaskNotification(task.notificationId);
+
+  try {
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Task reminder",
+        body: task.title,
+        data: {
+          taskId: String(task.id),
+        },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(Date.now() + minutes * 60 * 1000),
+      },
+    });
+  } catch (error) {
+    console.error("Failed to schedule task notification:", error);
+    return null;
+  }
 }

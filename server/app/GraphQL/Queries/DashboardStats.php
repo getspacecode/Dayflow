@@ -14,6 +14,7 @@ class DashboardStats
             'areasCount' => $user->areas()->count(),
             'projectsCount' => $user->projects()->count(),
             'tagsCount' => $user->tags()->count(),
+            'goalsCount' => $user->goals()->count(),
         ];
     }
 }

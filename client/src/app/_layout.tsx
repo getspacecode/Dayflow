@@ -72,7 +72,27 @@ function RootNavigation() {
     },
     {
       name: "(modals)/add-area",
-      options: { sheetAllowedDetents: [0.4] },
+      options: { sheetAllowedDetents: [0.7] },
+    },
+    {
+      name: "(modals)/add-reminder",
+      options: {
+        sheetAllowedDetents: [1],
+        sheetExpandsWhenScrolledToEdge: false,
+        gestureEnabled: false,
+      },
+    },
+    {
+      name: "(modals)/add-habit",
+      options: {
+        sheetAllowedDetents: [0.9],
+      },
+    },
+    {
+      name: "(modals)/add-goal",
+      options: {
+        sheetAllowedDetents: [0.9],
+      },
     },
   ];
 
@@ -94,6 +114,7 @@ function RootNavigation() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="+not-found" />
 
         {modals.map((m) => (
           <Stack.Screen
@@ -127,7 +148,7 @@ export default function RootLayout() {
   return (
     <Provider value={client}>
       <ThemeProvider>
-        <GestureHandlerRootView>
+        <GestureHandlerRootView style={{ flex: 1 }}>
           <AuthProvider>
             <RootNavigation />
           </AuthProvider>

@@ -1,0 +1,48 @@
+extend type Query {
+  habits: [Habit!]! @all @guard
+  habit(id: ID! @eq): Habit @find(model: "App\\Models\\Habit") @guard
+}
+
+extend type Mutation {
+  createHabit(
+    title: String!
+    icon: String
+    frequency: String
+    targetDays: [Int!]
+    reminderTime: String
+    areaId: ID
+  ): Habit! @guard
+
+  updateHabit(
+    id: ID!
+    title: String!
+    icon: String
+    frequency: String
+    targetDays: [Int!]
+    reminderTime: String
+    areaId: ID
+  ): Habit! @guard
+
+  deleteHabit(id: ID!): Boolean! @guard
+
+  toggleHabitCheckin(id: ID!, date: String!): Habit! @guard
+}
+
+type Habit {
+  id: ID!
+  title: String!
+  icon: String!
+  frequency: String!
+  targetDays: [Int!]! @rename(attribute: "target_days")
+  reminderTime: String @rename(attribute: "reminder_time")
+  area: Area @belongsTo
+  areaId: ID @rename(attribute: "area_id")
+  checkins: [HabitCheckin!]! @hasMany
+  createdAt: String @rename(attribute: "created_at")
+}
+
+type HabitCheckin {
+  id: ID!
+  date: String!
+  createdAt: String @rename(attribute: "created_at")
+}

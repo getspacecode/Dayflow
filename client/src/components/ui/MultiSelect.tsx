@@ -1,19 +1,22 @@
 import { Pressable, View } from "react-native";
-import Text from "./Text";
+import Text from "@/components/ui/Text";
 import { useState } from "react";
-type possibleItemType = {
+
+type ItemType = {
   key: any;
   value: any;
   color: string;
 };
+
 type Props = {
-  items: possibleItemType[];
+  items: ItemType[];
   onChange: (value: any) => void;
 };
+
 export default function MultiSelect({ items, onChange }: Props) {
   const [selected, setSelected] = useState(0);
   return (
-    <View className="flex flex-row bg-surface border border-border rounded-xl py-1 justify-between px-2">
+    <View className="flex-row bg-surface border border-border rounded-card p-1 justify-between">
       {items.map((item, idx) => (
         <Pressable
           key={idx}
@@ -24,9 +27,18 @@ export default function MultiSelect({ items, onChange }: Props) {
           style={{
             backgroundColor: selected === idx ? item.color : "transparent",
           }}
-          className="items-center rounded-xl px-4 py-2 justify-center flex-1"
+          className="items-center rounded-chip px-4 py-2 justify-center flex-1"
         >
-          <Text className="font-bold">{item.key}</Text>
+          <Text
+            weight="semibold"
+            className={
+              selected === idx
+                ? "text-on-accent text-body"
+                : "text-text-secondary text-body"
+            }
+          >
+            {item.key}
+          </Text>
         </Pressable>
       ))}
     </View>

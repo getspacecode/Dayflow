@@ -1,5 +1,5 @@
-import Input from "@/components/common/Input";
-import Text from "@/components/common/Text";
+import Input from "@/components/ui/Input";
+import Text from "@/components/ui/Text";
 import BackButton from "@/components/layout/BackButton";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
@@ -84,8 +84,8 @@ export default function ForgotPassword() {
           </Animated.View>
 
           {error && (
-            <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-md">
-              <Text className="text-danger text-caption font-medium">
+            <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-card">
+              <Text weight="medium" className="text-danger text-caption">
                 {error.message}
               </Text>
             </View>
@@ -120,24 +120,26 @@ export default function ForgotPassword() {
             <Pressable
               onPress={() => handleSubmit(onSubmit)()}
               disabled={isLoading}
-              className={`w-full py-3.5 rounded-xl mt-2 flex-row justify-center items-center ${
+              className={`w-full h-14 rounded-card mt-2 flex-row justify-center items-center ${
                 isLoading ? "bg-accent/70" : "bg-accent active:opacity-80"
               }`}
             >
               {isLoading && (
                 <ActivityIndicator color="#FFFFFF" className="mr-2" />
               )}
-              <Text className="font-bold text-center text-white text-body">
+              <Text weight="semibold" className="text-center text-on-accent text-body">
                 {isLoading ? "Sending..." : "Send reset link"}
               </Text>
             </Pressable>
           </Animated.View>
 
           <Animated.View entering={FadeIn.delay(200)} className="mt-auto pb-4">
-            <Text className="text-center text-text-secondary">
+            <Text className="text-center text-text-secondary text-body">
               Remembered it?{" "}
               <Link href={"/login"}>
-                <Text className="text-accent font-bold">Log in</Text>
+                <Text weight="semibold" className="text-accent text-body">
+                  Log in
+                </Text>
               </Link>
             </Text>
           </Animated.View>

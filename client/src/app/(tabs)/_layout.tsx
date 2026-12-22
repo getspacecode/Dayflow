@@ -47,7 +47,7 @@ export default function TabLayout() {
 
   const TabLabel = ({ focused, children }: any) => (
     <Text
-      weight="semibold"
+      weight={focused ? "semibold" : "regular"}
       style={{
         color: focused ? activeLabel : inactiveColor,
         fontSize: 11,
@@ -61,7 +61,7 @@ export default function TabLayout() {
   const tabs = [
     { name: "index", title: "Today", icon: Sun },
     { name: "tasks/index", title: "Tasks", icon: CheckCircle2 },
-    { name: "events/index", title: "Events", icon: CalendarClock },
+    { name: "events", title: "Events", icon: CalendarClock },
     { name: "calendar/index", title: "Calendar", icon: CalendarDays },
     { name: "profile", title: "Profile", icon: UserCircle },
   ];

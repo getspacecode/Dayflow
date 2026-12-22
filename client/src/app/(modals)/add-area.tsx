@@ -1,16 +1,17 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { router } from "expo-router";
 import { gql, useMutation } from "urql";
 
 import ModalHeader from "@/components/ui/ModalHeader";
-import Input from "@/components/common/Input";
-import Group from "@/components/ui/Group";
-import ColorPicker from "@/components/ui/ColorPicker";
-import IconPicker from "@/components/ui/IconPicker";
+import Input from "@/components/ui/Input";
+import ColorPicker from "@/components/selectors/ColorPicker";
+import IconPicker from "@/components/selectors/IconPicker";
+import Text from "@/components/ui/Text";
 import { projectIcons, IconData } from "@/data/icons";
+import { PROJECT_PALETTE, withOpacity } from "@/data/colors";
 
 const CreateAreaDocument = gql`
   mutation CreateArea($name: String!, $color: String!, $icon: String!) {
@@ -25,7 +26,7 @@ type CreateAreaVars = { name: string; color: string; icon: string };
 
 export default function AddArea() {
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#6366F1");
+  const [color, setColor] = useState(PROJECT_PALETTE[0]);
   const [selectedIcon, setSelectedIcon] = useState<IconData>(projectIcons[0]);
   const [{ fetching: isPending, error }, createArea] = useMutation<
     CreateAreaData,
@@ -34,26 +35,35 @@ export default function AddArea() {
   if (error) console.error(error);
 
   const handleSave = async () => {
+    if (!name.trim()) return;
     const result = await createArea({
       color,
-      name,
+      name: name.trim(),
       icon: selectedIcon.id,
     });
     if (result.error) return;
     router.back();
   };
 
+  const PreviewIcon = selectedIcon.icon;
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <ModalHeader
         title="New area"
         onSave={handleSave}
-        isSaving={isPending}
         onCancel={() => router.back()}
+        isSaving={isPending}
+        disabled={!name.trim()}
       />
 
-      <View className="p-4 gap-6">
-        <Animated.View entering={FadeInDown.duration(350)} className="gap-3">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View entering={FadeInDown.duration(350)}>
           <Input
             placeholder="Name"
             value={name}
@@ -63,16 +73,49 @@ export default function AddArea() {
           />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(80).duration(350)}>
-          <Group>
-            <ColorPicker color={color} onSelect={setColor} />
-            <IconPicker
-              selectedIcon={selectedIcon}
-              onSelect={setSelectedIcon}
-            />
-          </Group>
+        <Animated.View
+          entering={FadeInDown.delay(70).duration(350)}
+          className="mt-5"
+        >
+          <IconPicker
+            selectedIcon={selectedIcon}
+            onSelect={setSelectedIcon}
+          />
         </Animated.View>
-      </View>
+
+        <Animated.View
+          entering={FadeInDown.delay(140).duration(350)}
+          className="mt-5"
+        >
+          <ColorPicker color={color} onSelect={setColor} />
+        </Animated.View>
+
+        <Animated.View
+          entering={FadeInDown.delay(210).duration(350)}
+          className="mt-6 bg-surface border border-border rounded-card p-4 flex-row items-center gap-4"
+        >
+          <View
+            className="w-14 h-14 rounded-card items-center justify-center"
+            style={{ backgroundColor: withOpacity(color, 0.2) }}
+          >
+            <PreviewIcon size={28} color={color} />
+          </View>
+          <View className="flex-1">
+            <Text weight="semibold" className="text-h2 text-text-primary">
+              {name.trim() || "Area name"}
+            </Text>
+            <Text className="text-text-secondary text-body mt-0.5">
+              No projects yet
+            </Text>
+          </View>
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(280).duration(350)}>
+          <Text className="text-text-secondary text-caption mt-4">
+            Areas group projects and items, like Work or Home.
+          </Text>
+        </Animated.View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

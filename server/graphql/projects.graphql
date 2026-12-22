@@ -5,6 +5,7 @@ extend type Query {
 
 extend type Mutation {
   createProject(title: String!, desc: String, color: String!, status: String, areaId: ID!, dueAt: String): Project! @guard
+  deleteProject(id: ID!): Boolean!
 }
 
 type Project {

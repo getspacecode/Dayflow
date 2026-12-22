@@ -1,21 +1,36 @@
-import { Project as ProjectType } from "@/api/project";
-import { BackButton } from "@/components";
-import Text from "@/components/ui/Text";
-import { withOpacity } from "@/data";
-import { useLocalSearchParams } from "expo-router";
-import { Ellipsis, Pen } from "lucide-react-native";
-import { Pressable, useColorScheme, View } from "react-native";
+import { Check, TrashIcon } from "lucide-react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  useColorScheme,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { gql, useQuery } from "urql";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { router, useLocalSearchParams } from "expo-router";
+import { gql, useMutation, useQuery } from "urql";
+
+import SegmentedProgress from "@/components/ui/SegmentedProgress";
+import { Chip } from "@/components/ui/Chips";
+import Text from "@/components/ui/Text";
+import { closePopups, Group, Header } from "@/components";
+import { palette } from "@/data";
+
 const ProjectQuery = gql`
   query Project($id: ID!) {
     project(id: $id) {
+      id
       title
       color
       area {
         name
       }
+      done
+      total
       tasks {
+        id
         title
         dueAt
         completed
@@ -23,88 +38,235 @@ const ProjectQuery = gql`
     }
   }
 `;
-type ProjectQueryData = {
-  project: ProjectType;
-};
-const LittleBar = ({
-  completed,
-  color,
-}: {
+
+type ProjectTask = {
+  id: string;
+  title: string;
+  dueAt: string | null;
   completed: boolean;
-  color: string;
-}) => {
-  return (
-    <View
-      className={`w-5 h-2 flex-1`}
-      style={{
-        borderRadius: 2,
-        backgroundColor: completed ? color : withOpacity(color, 0.35),
-      }}
-    />
-  );
 };
+
+type ProjectData = {
+  project: {
+    id: string;
+    title: string;
+    color: string;
+    done: number;
+    total: number;
+    area?: { name: string } | null;
+    tasks: ProjectTask[];
+  } | null;
+};
+
+function formatDue(dueAt: string | null) {
+  if (!dueAt) return "No date";
+  const date = new Date(dueAt);
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetStart = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+  const diffDays = Math.round(
+    (targetStart.getTime() - dayStart.getTime()) / 86400000,
+  );
+  const time = date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  if (diffDays === 0) return `Today, ${time}`;
+  if (diffDays === 1) return `Tomorrow, ${time}`;
+  if (diffDays > 1 && diffDays < 7) return "Next week";
+  return date.toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
+
 export default function Project() {
-  const { id } = useLocalSearchParams();
-  const [{ data: { project } = {} as ProjectQueryData, error, fetching }] =
-    useQuery<ProjectQueryData>({
-      query: ProjectQuery,
-      variables: { id },
-      requestPolicy: "network-only",
-    });
-  const theme = useColorScheme();
-  const iconColor = theme === "dark" ? "#fff" : "#000";
-  if (fetching) return;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [filter, setFilter] = useState<"all" | "tasks">("all");
+  const [{ data, error, fetching }] = useQuery<ProjectData>({
+    query: ProjectQuery,
+    variables: { id },
+    requestPolicy: "network-only",
+  });
+  const [{ error: deleteProjectError }, deleteProject] = useMutation(gql`
+    mutation Project($id: ID!) {
+      deleteProject(id: $id)
+    }
+  `);
+  const isDark = useColorScheme() === "dark";
+  const colors = isDark ? palette.dark : palette.light;
+  const project = data?.project;
+  const tasks = (project?.tasks ?? [])
+    .slice()
+    .sort((a, b) => Number(a.completed) - Number(b.completed));
+
   if (error) console.error(error);
+
   return (
     <SafeAreaView className="flex-1 bg-bg">
-      <View className="p-4">
-        <BackButton />
-        <Pressable className="absolute top-0 right-18 p-2 border border-border bg-surface rounded-full">
-          <Pen size={20} color={iconColor} />
-        </Pressable>
-        <Pressable className="absolute top-0 right-6 p-2 border border-border bg-surface rounded-full">
-          <Ellipsis size={20} color={iconColor} />
-        </Pressable>
-        <View className="mt-12 flex-row items-center gap-4">
-          <View
-            className="w-4 h-12"
-            style={{ backgroundColor: project.color, borderRadius: 4 }}
-          />
-          <Text weight="semibold" className="text-display">
-            {project.title}
-          </Text>
-        </View>
-        <View className="mt-6">
-          <View className="flex-row gap-1.5">
-            {project.tasks
-              ?.sort((a, b) => Number(b.completed) - Number(a.completed))
-              .map((task, idx) => (
-                <LittleBar
-                  completed={task.completed ?? false}
-                  color={project.color}
-                  key={idx}
-                />
-              ))}
-          </View>
-          <View className="flex-row justify-between items-center">
-            {project?.tasks?.length ? (
-              <Text className="text-text-secondary mt-4">
-                {
-                  project?.tasks?.filter((task) => task.completed === true)
-                    .length
-                }{" "}
-                of {project?.tasks?.length} done
+      <View className="flex-1 p-4">
+        <Header
+          edit={{
+            enabled: true,
+            title: "Edit project",
+            children: (
+              <Text className="text-text-secondary text-caption">
+                Editing projects is not available yet.
               </Text>
-            ) : (
-              <Text className="text-text-secondary mt-4">
-                There are no tasks in this project
-              </Text>
-            )}
-            <Text className="text-text-secondary mt-4">
-              Area: {project.area?.name}
+            ),
+          }}
+          more={{
+            enabled: true,
+            children: (
+              <Group>
+                <Pressable
+                  onPress={async () => {
+                    const result = await deleteProject({ id });
+                    if (result.error) console.error(result.error);
+                    router.back();
+                    closePopups();
+                  }}
+                  className="flex-row gap-3 rounded-button"
+                >
+                  <TrashIcon size={20} color={colors.danger} />
+                  <Text className="text-danger">Delete</Text>
+                </Pressable>
+              </Group>
+            ),
+          }}
+        />
+
+        {fetching && !project ? (
+          <ActivityIndicator className="mt-24" />
+        ) : !project ? (
+          <View className="mt-24 items-center gap-2">
+            <Text weight="semibold" className="text-h1">
+              Project not found
+            </Text>
+            <Text className="text-text-secondary text-body text-center">
+              It may have been deleted.
             </Text>
           </View>
-        </View>
+        ) : (
+          <ScrollView
+            className="mt-6"
+            contentContainerStyle={{ paddingBottom: 48 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <Animated.View
+              entering={FadeInDown.duration(400)}
+              className="flex-row items-center gap-3"
+            >
+              <View
+                className="w-2 h-12 rounded-xs"
+                style={{ backgroundColor: project.color }}
+              />
+              <Text
+                weight="bold"
+                className="text-display text-text-primary flex-1"
+                numberOfLines={1}
+              >
+                {project.title}
+              </Text>
+            </Animated.View>
+
+            <Animated.View entering={FadeInDown.delay(60).duration(400)}>
+              <View className="mt-5">
+                <SegmentedProgress
+                  value={
+                    project.done ?? tasks.filter((t) => t.completed).length
+                  }
+                  total={project.total ?? tasks.length}
+                  segments={Math.max(1, project.total ?? tasks.length)}
+                  color={project.color}
+                />
+              </View>
+              <View className="flex-row items-center justify-between mt-3">
+                <Text className="text-text-secondary text-body">
+                  {project.done ?? tasks.filter((t) => t.completed).length} of{" "}
+                  {project.total ?? tasks.length} done
+                </Text>
+                {project.area?.name && (
+                  <Text className="text-text-secondary text-body">
+                    Area: {project.area.name}
+                  </Text>
+                )}
+              </View>
+            </Animated.View>
+
+            <Animated.View
+              entering={FadeInDown.delay(120).duration(400)}
+              className="flex-row gap-2 mt-5"
+            >
+              <Chip
+                label="All"
+                selected={filter === "all"}
+                onPress={() => setFilter("all")}
+              />
+              <Chip
+                label="Tasks"
+                selected={filter === "tasks"}
+                onPress={() => setFilter("tasks")}
+              />
+            </Animated.View>
+
+            <Animated.View
+              entering={FadeInDown.delay(180).duration(400)}
+              className="mt-4 bg-surface border border-border rounded-card overflow-hidden"
+            >
+              {tasks.length ? (
+                tasks.map((task, index) => (
+                  <View key={task.id}>
+                    <View className="flex-row items-center gap-4 px-4 py-4">
+                      <View
+                        className="w-5 h-5 rounded-pill border-2 items-center justify-center"
+                        style={{
+                          borderColor: project.color,
+                          backgroundColor: task.completed
+                            ? project.color
+                            : "transparent",
+                        }}
+                      >
+                        {task.completed && <Check size={12} color="#FFFFFF" />}
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-body text-text-primary">
+                          {task.title}
+                        </Text>
+                        <Text className="text-text-secondary text-body mt-0.5">
+                          {formatDue(task.dueAt)}
+                        </Text>
+                      </View>
+                    </View>
+                    {index !== tasks.length - 1 && (
+                      <View className="h-px bg-border ml-12" />
+                    )}
+                  </View>
+                ))
+              ) : (
+                <Text className="text-text-secondary text-body text-center py-10 px-4">
+                  There are no tasks in this project
+                </Text>
+              )}
+            </Animated.View>
+
+            <View className="flex-row justify-center gap-5 mt-6">
+              <View className="flex-row items-center gap-1.5">
+                <View
+                  className="w-3 h-3 rounded-pill border-2"
+                  style={{ borderColor: project.color }}
+                />
+                <Text className="text-text-secondary text-caption">Task</Text>
+              </View>
+            </View>
+          </ScrollView>
+        )}
       </View>
     </SafeAreaView>
   );

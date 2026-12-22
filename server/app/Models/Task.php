@@ -17,10 +17,12 @@ class Task extends Model
         'reminder',
         'repeat',
         'completed',
+        'notification_id',
         'project_id',
         'area_id',
     ];
-
+    public $incrementing = true;
+    protected $keyType = 'int';
     protected function casts(): array
     {
         return [

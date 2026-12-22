@@ -1,0 +1,42 @@
+extend type Query {
+  reminders: [Reminder!]! @all @guard
+  reminder(id: ID! @eq): Reminder @find(model: "App\\Models\\Reminder") @guard
+}
+
+extend type Mutation {
+  createReminder(
+    title: String!
+    note: String
+    remindAt: String!
+    repeat: String
+    projectId: ID
+  ): Reminder! @guard
+
+  updateReminder(
+    id: ID!
+    title: String!
+    note: String
+    remindAt: String!
+    repeat: String
+    projectId: ID
+  ): Reminder! @guard
+
+  deleteReminder(id: ID!): Boolean! @guard
+
+  completeReminder(id: ID!): Reminder! @guard
+
+  snoozeReminder(id: ID!, until: String!): Reminder! @guard
+}
+
+type Reminder {
+  id: ID!
+  title: String!
+  note: String
+  remindAt: String! @rename(attribute: "remind_at")
+  repeat: String!
+  completed: Boolean!
+  completedAt: String @rename(attribute: "completed_at")
+  project: Project @belongsTo
+  projectId: ID @rename(attribute: "project_id")
+  createdAt: String @rename(attribute: "created_at")
+}

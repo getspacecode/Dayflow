@@ -1,18 +1,16 @@
 import { Area as AreaInfo, AreaTask } from "@/api/area";
-import BackButton from "@/components/layout/BackButton";
-import ColorPicker from "@/components/ui/ColorPicker";
-import EditButton from "@/components/ui/EditButton";
+import ColorPicker from "@/components/selectors/ColorPicker";
 import Group from "@/components/ui/Group";
-import IconPicker from "@/components/ui/IconPicker";
-import Input from "@/components/common/Input";
-import MoreButton from "@/components/ui/MoreButton";
+import Header from "@/components/ui/Header";
+import IconPicker from "@/components/selectors/IconPicker";
+import Input from "@/components/ui/Input";
 import { closePopups } from "@/components/ui/PopupButton";
-import SegmentedProgress from "@/components/forms/SegmentedProgress";
-import Text from "@/components/common/Text";
+import SegmentedProgress from "@/components/ui/SegmentedProgress";
+import Text from "@/components/ui/Text";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Folder, TrashIcon } from "lucide-react-native";
+import { Check, Folder, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { gql, useMutation, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
@@ -84,14 +82,14 @@ function formatDue(dueAt: string | null) {
 
 function AreaTaskRow({ task, color }: { task: AreaTask; color: string }) {
   return (
-    <View className="p-4 rounded-2xl border border-border bg-surface flex-row items-center gap-3">
+    <View className="p-4 rounded-card border border-border bg-surface flex-row items-center gap-3">
       <View
         style={
           task.completed
-            ? { backgroundColor: color }
-            : undefined
+            ? { backgroundColor: color, borderColor: color }
+            : { borderColor: "#9CA3AF" }
         }
-        className="w-6 h-6 rounded-full border-2 items-center justify-center border-border"
+        className="w-6 h-6 rounded-pill border-2 items-center justify-center"
       >
         {task.completed && <Check size={14} color="#fff" />}
       </View>
@@ -172,10 +170,11 @@ export default function Area() {
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="flex-1 p-4">
-        <BackButton />
-        <View className="flex-row absolute top-0 right-4 gap-2">
-          <EditButton>
-            <Group>
+        <Header
+          edit={{
+            enabled: true,
+            children: (
+              <Group>
               <Input
                 value={updateData?.name}
                 onChangeText={(e) => setDraft({ ...draft, name: e })}
@@ -195,31 +194,35 @@ export default function Area() {
                 <Pressable
                   disabled={updating}
                   onPress={handleUpdate}
-                  className="bg-accent active:bg-accent/70 rounded-md p-2 px-4"
+                  className="bg-accent active:opacity-80 rounded-card h-12 px-5 items-center justify-center"
                 >
-                  <Text weight="semibold" className="text-center">
+                  <Text weight="semibold" className="text-on-accent text-center">
                     Update
                   </Text>
                 </Pressable>
               </View>
-            </Group>
-          </EditButton>
-          <MoreButton>
-            <Group>
-              <Pressable
-                onPress={handleDelete}
-                disabled={deleting}
-                className="rounded-sm bg-surface flex-row gap-2 items-center"
-              >
-                <TrashIcon
-                  size={12}
-                  color={getColor("danger", theme === "dark")}
-                />
-                <Text className="text-danger">Delete</Text>
-              </Pressable>
-            </Group>
-          </MoreButton>
-        </View>
+              </Group>
+            ),
+          }}
+          more={{
+            enabled: true,
+            children: (
+              <Group>
+                <Pressable
+                  onPress={handleDelete}
+                  disabled={deleting}
+                  className="rounded-card bg-surface flex-row gap-2 items-center py-2 active:opacity-60"
+                >
+                  <Trash2
+                    size={20}
+                    color={getColor("danger", theme === "dark")}
+                  />
+                  <Text className="text-danger">Delete</Text>
+                </Pressable>
+              </Group>
+            ),
+          }}
+        />
 
         {isLoading ? (
           <ActivityIndicator className="mt-24" />
@@ -244,7 +247,7 @@ export default function Area() {
             >
               <View
                 style={{ backgroundColor: withOpacity(area.color, 0.2) }}
-                className="self-start rounded-2xl p-3"
+                className="self-start rounded-card p-3"
               >
                 <Icon color={area.color} size={36} />
               </View>
@@ -268,15 +271,15 @@ export default function Area() {
                 </Text>
                 <View className="gap-3">
                   {projects.map((project, index) => (
-                    <Animated.View
-                      key={project.id}
-                      entering={FadeInDown.delay(180 + index * 50).duration(400)}
-                      className="rounded-2xl border border-border bg-surface p-4"
+                    <Animated.View key={project.id} entering={FadeInDown.delay(180 + index * 50).duration(400)}>
+                    <Pressable
+                      onPress={() => router.push(`/(tabs)/profile/projects/${project.id}`)}
+                      className="rounded-card border border-border bg-surface p-4 active:opacity-60"
                     >
                       <View className="flex-row items-center justify-between">
                         <View className="flex-row items-center gap-3 flex-1">
                           <View
-                            className="w-1.5 h-6 rounded-full"
+                            className="w-1.5 h-6 rounded-pill"
                             style={{ backgroundColor: project.color }}
                           />
                           <Text weight="semibold" className="text-h2 flex-1">
@@ -295,10 +298,11 @@ export default function Area() {
                           color={project.color}
                         />
                       </View>
-                      <Text className="text-text-secondary text-caption mt-2 text-right">
+                      <Text className="text-text-secondary text-caption mt-2">
                         {project.done ?? 0} of {project.total ?? 0} done
                       </Text>
-                    </Animated.View>
+                    </Pressable>
+                  </Animated.View>
                   ))}
                 </View>
               </Animated.View>

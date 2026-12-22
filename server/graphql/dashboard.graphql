@@ -5,4 +5,5 @@ type DashboardStats {
     areasCount: Int!
     projectsCount: Int!
     tagsCount: Int!
+    goalsCount: Int!
 }

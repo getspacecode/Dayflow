@@ -1,3 +1,16 @@
+export const PROJECT_COLORS = {
+  indigo: "#6366F1",
+  pink: "#EC4899",
+  green: "#10B981",
+  amber: "#F59E0B",
+  red: "#EF4444",
+  cyan: "#06B6D4",
+  violet: "#8B5CF6",
+  lime: "#84CC16",
+};
+
+export const PROJECT_PALETTE = Object.values(PROJECT_COLORS);
+
 export const ACCENTS = {
   indigo: { light: "#6366F1", dark: "#818CF8" },
   pink: { light: "#EC4899", dark: "#F472B6" },

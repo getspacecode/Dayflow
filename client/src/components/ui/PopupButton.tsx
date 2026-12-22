@@ -1,17 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from "react"; // + useEffect
-import { Modal, Pressable, useColorScheme, View } from "react-native";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { Modal, Pressable } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/context/ThemeContext";
+import { getColor } from "@/data/colors";
 
-// + Every mounted popup registers its close function here
 const closers = new Set<() => void>();
 
-/** + Closes every open popup. Can be called from anywhere. */
 export const closePopups = () => closers.forEach((close) => close());
 
 const PopupContext = createContext<{ close: () => void }>({ close: () => {} });
 
-/** Call inside popup items to close the popup, e.g. after "Delete" is pressed. */
 export const usePopup = () => useContext(PopupContext);
 
 export interface PopupButtonProps {
@@ -26,10 +25,9 @@ export default function PopupButton({
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const close = () => setOpen(false);
-  const theme = useColorScheme();
-  const color = theme == "dark" ? "#fff" : "#000";
+  const { isDark } = useTheme();
+  const color = getColor("textPrimary", isDark);
 
-  // + register this popup so closePopups() can close it
   useEffect(() => {
     const closeThis = () => setOpen(false);
     closers.add(closeThis);
@@ -43,9 +41,9 @@ export default function PopupButton({
       <Pressable
         onPress={() => setOpen(true)}
         hitSlop={8}
-        className="p-2 border border-border bg-surface active:bg-border rounded-full"
+        className="w-11 h-11 items-center justify-center border border-border bg-surface active:opacity-60 rounded-pill"
       >
-        <Icon size={22} color={color} />
+        <Icon size={20} color={color} />
       </Pressable>
 
       <Modal
@@ -54,19 +52,19 @@ export default function PopupButton({
         animationType="fade"
         onRequestClose={close}
       >
-        {/* Tap outside to close */}
-        <Pressable className="flex-1" onPress={close}>
-          <View
-            className={`items-end px-4 `}
-            style={{ paddingTop: insets.top + 6 }}
+        <Pressable
+          className="flex-1 bg-overlay-soft"
+          onPress={close}
+        >
+          <Pressable
+            className="absolute right-4 w-55"
+            style={{ top: insets.top + 56 }}
+            onPress={(e) => e.stopPropagation()}
           >
-            {/* Stops taps inside the popup from reaching the backdrop */}
-            <Pressable className="w-[240px]" onPress={() => {}}>
-              <PopupContext.Provider value={{ close }}>
-                {children}
-              </PopupContext.Provider>
-            </Pressable>
-          </View>
+            <PopupContext.Provider value={{ close }}>
+              <>{children}</>
+            </PopupContext.Provider>
+          </Pressable>
         </Pressable>
       </Modal>
     </>

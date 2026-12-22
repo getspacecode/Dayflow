@@ -4,7 +4,7 @@ const { palette } = require("./src/data/colors");
 // NativeWind uses a 14px rem by default, which throws spacing/radius off the
 // design system's 4pt grid. Define explicit pixel values instead.
 const spacing = { 0: "0px" };
-for (let i = 1; i <= 96; i++) spacing[i] = `${i * 4}px`;
+for (let i = 1; i <= 150; i++) spacing[i] = `${i * 4}px`;
 spacing[0.5] = "2px";
 spacing[1.5] = "6px";
 spacing[2.5] = "10px";
@@ -24,12 +24,17 @@ module.exports = {
         border: "rgb(var(--color-border) / <alpha-value>)",
         "text-primary": "rgb(var(--color-text-primary) / <alpha-value>)",
         "text-secondary": "rgb(var(--color-text-secondary) / <alpha-value>)",
+        "text2": "rgb(var(--color-text-secondary) / <alpha-value>)",
         accent: "rgb(var(--color-accent) / <alpha-value>)",
         success: "rgb(var(--color-success) / <alpha-value>)",
         warning: "rgb(var(--color-warning) / <alpha-value>)",
         danger: "rgb(var(--color-danger) / <alpha-value>)",
+        overlay: "rgba(0, 0, 0, 0.4)",
+        "overlay-soft": "rgba(0, 0, 0, 0.2)",
+        "on-accent": "#FFFFFF",
+        "on-bright": "#111827",
 
-        // Static colors pulled from colors.js
+        // Static colors pulled from colors.ts
         p0: palette.light.p0,
         p1: palette.light.p1,
         p2: palette.light.p2,
@@ -41,6 +46,15 @@ module.exports = {
         habit: palette.light.habit,
         note: palette.light.note,
         goal: palette.light.goal,
+
+        indigo: palette.light.proj1,
+        pink: palette.light.proj2,
+        green: palette.light.proj3,
+        amber: palette.light.proj4,
+        red: palette.light.proj5,
+        cyan: palette.light.proj6,
+        violet: palette.light.proj7,
+        lime: palette.light.proj8,
 
         "proj-1": palette.light.proj1,
         "proj-2": palette.light.proj2,
@@ -78,6 +92,11 @@ module.exports = {
       spacing,
       // Design radii: chip, card/button, sheet, sheet top, pill
       borderRadius: {
+        chip: "8px",
+        card: "12px",
+        button: "12px",
+        sheet: "24px",
+        "sheet-top": "24px",
         sm: "8px",
         md: "12px",
         lg: "16px",
@@ -85,11 +104,15 @@ module.exports = {
         "2xl": "16px",
         "3xl": "24px",
         full: "9999px",
-        pill: "999px",
+        pill: "9999px",
+        indicator: "3px",
+        "2xs": "2px",
+        xs: "4px",
       },
       boxShadow: {
         card: "0 1px 3px rgba(0,0,0,0.06)",
         fab: "0 4px 12px rgba(99,102,241,0.3)",
+        popup: "0 8px 24px rgba(0,0,0,0.12)",
       },
     },
   },
