@@ -1,0 +1,10 @@
+build:
+  system: auto
+
+working_directory: server
+start_command: /start-container.sh
+
+health_check:
+  type: http
+  http_path: /up
+  interval_in_seconds: 30
