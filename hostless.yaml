@@ -1,8 +1,10 @@
 build:
-  system: auto
+  system: docker
 
 working_directory: server
-start_command: /start-container.sh
+build_context_directory: /
+dockerfile_path: server/Dockerfile
+start_command: /usr/local/bin/start-dayflow
 
 health_check:
   type: http
