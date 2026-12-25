@@ -2,13 +2,13 @@
 
 namespace App\GraphQL\Queries;
 
-use Illuminate\Support\Facades\Auth;
+use Nuwave\Lighthouse\Support\Contracts\GraphQLContext;
 
 class DashboardStats
 {
-    public function __invoke($_, array $args): array
+    public function __invoke($_, array $args, GraphQLContext $context): array
     {
-        $user = Auth::user();
+        $user = $context->user();
 
         return [
             'areasCount' => $user->areas()->count(),

@@ -16,6 +16,7 @@ class Reminder extends Model
         'completed',
         'completed_at',
         'project_id',
+        'bill_id',
     ];
 
     protected $hidden = ['user_id'];

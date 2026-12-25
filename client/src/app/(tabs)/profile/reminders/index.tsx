@@ -1,24 +1,28 @@
 import { useMemo } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealUp } from "@/utils/animations";
 import { router } from "expo-router";
 import { useMutation, useQuery } from "urql";
-import { AlarmClock, Check } from "lucide-react-native";
+import { AlarmClock, Check, Trash2 } from "lucide-react-native";
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor } from "@/data/colors";
 import { toast } from "@/components/ui/Toast";
 import {
   CompleteReminderDocument,
+  DeleteReminderDocument,
   Reminder,
   ReminderMutationData,
   RemindersQuery,
@@ -27,6 +31,7 @@ import {
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import {
   groupReminders,
+  reminderCompletedSubtitle,
   reminderLeftLabel,
   reminderSubtitle,
 } from "@/utils/reminders";
@@ -41,6 +46,8 @@ function ReminderRow({
   const { isDark } = useTheme();
   const warning = getColor("warning", isDark);
   const success = getColor("success", isDark);
+  const danger = getColor("danger", isDark);
+  const isCompleted = reminder.completed;
   const [completeState, completeReminder] = useMutation<
     ReminderMutationData,
     { id: string }
@@ -49,8 +56,33 @@ function ReminderRow({
     ReminderMutationData,
     { id: string; until: string }
   >(SnoozeReminderDocument);
+  const [deleteState, deleteReminder] = useMutation<
+    { deleteReminder: boolean },
+    { id: string }
+  >(DeleteReminderDocument);
 
-  const busy = completeState.fetching || snoozeState.fetching;
+  const busy =
+    completeState.fetching || snoozeState.fetching || deleteState.fetching;
+
+  const handleDelete = () => {
+    if (busy) return;
+    Alert.alert("Delete reminder", "This reminder will be permanently deleted.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          const result = await deleteReminder({ id: reminder.id });
+          if (result.error) {
+            toast("Could not delete reminder");
+            return;
+          }
+          toast("Reminder deleted");
+          reexecute();
+        },
+      },
+    ]);
+  };
 
   const handleDone = async () => {
     if (busy) return;
@@ -85,33 +117,66 @@ function ReminderRow({
       rightThreshold={60}
       overshootRight={false}
       renderRightActions={() => (
-        <View className="flex-row ml-4" style={{ opacity: busy ? 0.5 : 1 }}>
+        <View
+          className="flex-row ml-4 overflow-hidden"
+          style={{
+            opacity: busy ? 0.5 : 1,
+            borderTopRightRadius: 12,
+            borderBottomRightRadius: 12,
+          }}
+        >
+          {!isCompleted ? (
+            <>
+              <Pressable
+                onPress={handleDelete}
+                disabled={busy}
+                className="w-20 justify-center items-center active:opacity-80"
+                style={{ backgroundColor: danger }}
+              >
+                <Trash2 size={20} color="#111827" />
+                <Text
+                  weight="semibold"
+                  className="text-on-bright text-caption mt-1"
+                >
+                  Delete
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSnooze}
+                disabled={busy}
+                className="w-20 justify-center items-center active:opacity-80"
+                style={{ backgroundColor: warning }}
+              >
+                <AlarmClock size={20} color="#111827" />
+                <Text
+                  weight="semibold"
+                  className="text-on-bright text-caption mt-1"
+                >
+                  Snooze
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
           <Pressable
-            onPress={handleSnooze}
+            onPress={isCompleted ? handleDelete : handleDone}
             disabled={busy}
             className="w-20 justify-center items-center active:opacity-80"
-            style={{ backgroundColor: warning }}
+            style={{
+              backgroundColor: isCompleted ? danger : success,
+              borderTopRightRadius: 12,
+              borderBottomRightRadius: 12,
+            }}
           >
-            <AlarmClock size={20} color="#111827" />
+            {isCompleted ? (
+              <Trash2 size={20} color="#111827" />
+            ) : (
+              <Check size={20} color="#111827" />
+            )}
             <Text
               weight="semibold"
               className="text-on-bright text-caption mt-1"
             >
-              Snooze
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={handleDone}
-            disabled={busy}
-            className="w-20 justify-center items-center active:opacity-80"
-            style={{ backgroundColor: success }}
-          >
-            <Check size={20} color="#111827" />
-            <Text
-              weight="semibold"
-              className="text-on-bright text-caption mt-1"
-            >
-              Done
+              {isCompleted ? "Delete" : "Done"}
             </Text>
           </Pressable>
         </View>
@@ -126,23 +191,43 @@ function ReminderRow({
         style={{ opacity: busy ? 0.5 : 1 }}
       >
         <View className="w-14">
-          <Text weight="semibold" className="text-body text-text-primary">
+          <Text
+            weight="semibold"
+            className={`text-body ${
+              isCompleted ? "text-text-secondary" : "text-text-primary"
+            }`}
+          >
             {reminderLeftLabel(reminder)}
           </Text>
         </View>
-        <View
-          className="w-3.5 h-3.5 rounded-xs mr-4"
-          style={{
-            backgroundColor: warning,
-            transform: [{ rotate: "45deg" }],
-          }}
-        />
+        {isCompleted ? (
+          <View className="w-3.5 h-3.5 mr-4 items-center justify-center">
+            <Check size={14} color={success} />
+          </View>
+        ) : (
+          <View
+            className="w-3.5 h-3.5 rounded-xs mr-4"
+            style={{
+              backgroundColor: warning,
+              transform: [{ rotate: "45deg" }],
+            }}
+          />
+        )}
         <View className="flex-1">
-          <Text weight="medium" className="text-body text-text-primary">
+          <Text
+            weight="medium"
+            className={`text-body ${
+              isCompleted
+                ? "text-text-secondary line-through"
+                : "text-text-primary"
+            }`}
+          >
             {reminder.title}
           </Text>
           <Text className="text-caption text-text-secondary mt-1">
-            {reminderSubtitle(reminder)}
+            {isCompleted
+              ? reminderCompletedSubtitle(reminder)
+              : reminderSubtitle(reminder)}
           </Text>
         </View>
       </Pressable>
@@ -160,7 +245,6 @@ export default function Reminders() {
   const { isDark } = useTheme();
 
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const groups = useMemo(
     () => groupReminders(data?.reminders ?? []),
@@ -183,6 +267,11 @@ export default function Reminders() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={getColor("accent", isDark)} />
           </View>
+        ) : error && !data ? (
+          <ErrorState
+            message="We couldn't load your reminders."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : (
           <ScrollView
             className="flex-1 mt-5"
@@ -202,7 +291,7 @@ export default function Reminders() {
               groups.map((group, groupIndex) => (
                 <Animated.View
                   key={group.key}
-                  entering={FadeInDown.delay(groupIndex * 50).duration(350)}
+                  entering={revealUp(groupIndex * 50)}
                   className="mb-6"
                 >
                   <Text

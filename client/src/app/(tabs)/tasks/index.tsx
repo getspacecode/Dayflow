@@ -9,13 +9,15 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealSide, revealUp } from "@/utils/animations";
 import { useQuery } from "urql";
 import { Search, X } from "lucide-react-native";
 
 import Header from "@/components/ui/Header";
 import Input from "@/components/ui/Input";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import AddButton from "@/components/layout/AddButton";
 import { Chip } from "@/components/ui/Chips";
 import TaskRow from "@/components/tasks/TaskRow";
@@ -63,6 +65,7 @@ function ActiveFilterChip({
 
 export default function Tasks() {
   const [filtersModalOpen, setFiltersModalOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [view, setView] = useState<TaskViewFilter>("all");
   const [filters, setFilters] = useState<TaskFilters>(() =>
     createDefaultTaskFilters(),
@@ -78,10 +81,27 @@ export default function Tasks() {
 
   const tasks = data?.tasks;
   const isLoading = fetching && !data;
+  const searchTerm = search.trim().toLowerCase();
+  const filteredTasks = useMemo(() => {
+    const all = tasks ?? [];
+    if (!searchTerm) return all;
+    return all.filter((task) => {
+      const haystack = [
+        task.title,
+        task.note ?? "",
+        task.project?.title ?? "",
+        task.area?.name ?? "",
+        ...(task.tags ?? []).map((tag) => tag.name),
+      ];
+      return haystack.some((value) =>
+        value.toLowerCase().includes(searchTerm),
+      );
+    });
+  }, [tasks, searchTerm]);
 
   const sections = useMemo(
-    () => groupTasks(tasks, view, filters),
-    [tasks, view, filters],
+    () => groupTasks(filteredTasks, view, filters),
+    [filteredTasks, view, filters],
   );
 
   const projectOptions = useMemo(() => getProjectFilterOptions(tasks), [tasks]);
@@ -124,9 +144,8 @@ export default function Tasks() {
     setView("all");
   }, []);
 
-  if (error) console.error(error);
-
   const hasAnyFilters = !filtersDefault || view !== "all";
+  const hasQuery = Boolean(searchTerm);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible>
@@ -144,12 +163,18 @@ export default function Tasks() {
             }}
           />
 
-          <Animated.View entering={FadeInDown.delay(60).duration(350)}>
-            <Input placeholder="Search tasks" className="mt-4" icon={Search} />
+          <Animated.View entering={revealUp(60)}>
+            <Input
+              placeholder="Search tasks"
+              className="mt-4"
+              icon={Search}
+              value={search}
+              onChangeText={setSearch}
+            />
           </Animated.View>
 
           <Animated.View
-            entering={FadeInDown.delay(100).duration(350)}
+            entering={revealSide(100, "right")}
             className="mt-3"
           >
             {activeChipFilters ? (
@@ -232,6 +257,11 @@ export default function Tasks() {
                 color={getColor("accent", colorScheme === "dark")}
               />
             </View>
+          ) : error && !data ? (
+            <ErrorState
+              message="We couldn't load your tasks."
+              onRetry={() => reexecute({ requestPolicy: "network-only" })}
+            />
           ) : (
             <ScrollView
               alwaysBounceVertical
@@ -245,11 +275,13 @@ export default function Tasks() {
               {sections.length === 0 ? (
                 <View className="flex-1 items-center justify-center py-20">
                   <Text className="text-h2 text-text-secondary">
-                    {hasAnyFilters
-                      ? "No tasks match your filters"
-                      : "No tasks yet"}
+                    {hasQuery
+                      ? "No tasks match your search"
+                      : hasAnyFilters
+                        ? "No tasks match your filters"
+                        : "No tasks yet"}
                   </Text>
-                  {!hasAnyFilters ? (
+                  {!hasAnyFilters && !hasQuery ? (
                     <Text className="text-body text-text-secondary mt-1">
                       Tap + to create your first task
                     </Text>
@@ -259,7 +291,7 @@ export default function Tasks() {
                 sections.map((section) => (
                   <Animated.View
                     key={section.title || "all"}
-                    entering={FadeInDown.delay(80).duration(350)}
+                    entering={revealSide(80, "left")}
                     className="mb-4"
                   >
                     {section.title ? (

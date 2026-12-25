@@ -5,6 +5,7 @@ import SocialAuth from "@/components/auth/SocialAuth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import { Lock, Mail } from "lucide-react-native";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Keyboard,
@@ -14,7 +15,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { revealSide, revealUp, revealZoom } from "@/utils/animations";
 import { z } from "zod";
 import { gql, useMutation } from "urql";
 import { AuthPayload, saveSession } from "@/api/auth";
@@ -30,6 +32,7 @@ const LoginDocument = gql`
         email
         email_verified_at
         profile_photo_path
+        profile_photo_url
       }
     }
   }
@@ -51,6 +54,7 @@ export default function Login() {
     LoginVars
   >(LoginDocument);
   const { refreshUser } = useAuth();
+  const [localError, setLocalError] = useState<string | null>(null);
 
   const {
     control,
@@ -66,6 +70,7 @@ export default function Login() {
   });
 
   const onSubmit = async (data: LoginForm) => {
+    setLocalError(null);
     try {
       const result = await login({
         email: data.email,
@@ -87,9 +92,13 @@ export default function Login() {
         });
       }
     } catch (error) {
-      console.log("Login failed:", error);
+      setLocalError(
+        error instanceof Error ? error.message : "Could not log in. Try again.",
+      );
     }
   };
+
+  const errorMessage = localError ?? error?.message ?? null;
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -98,7 +107,7 @@ export default function Login() {
           <Animated.View entering={FadeIn.duration(400)}>
             <LoginCanvas />
           </Animated.View>
-          <Animated.View entering={FadeInDown.delay(80).duration(400)}>
+          <Animated.View entering={revealSide(80, "left")}>
             <Text
               weight="bold"
               className="mt-10 text-display w-5/6 text-text-primary"
@@ -107,16 +116,16 @@ export default function Login() {
             </Text>
           </Animated.View>
 
-          {error && (
+          {errorMessage ? (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-card">
               <Text weight="medium" className="text-danger text-caption">
-                {error.message}
+                {errorMessage}
               </Text>
             </View>
-          )}
+          ) : null}
 
           <Animated.View
-            entering={FadeInDown.delay(160).duration(400)}
+            entering={revealUp(160)}
             className="mt-8 flex flex-col items-end gap-3 w-full"
           >
             <View className="w-full">
@@ -170,7 +179,7 @@ export default function Login() {
             </Link>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(240).duration(400)}>
+          <Animated.View entering={revealZoom(240)}>
             <Pressable
               onPress={() => handleSubmit(onSubmit)()}
               disabled={isLoading}
@@ -187,7 +196,7 @@ export default function Login() {
             </Pressable>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(320).duration(400)}>
+          <Animated.View entering={revealUp(320)}>
             <SocialAuth />
           </Animated.View>
 

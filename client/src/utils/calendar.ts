@@ -142,6 +142,17 @@ function dayKeyDiff(startKey: string, targetKey: string): number {
   );
 }
 
+export function eventOccursOnDate(event: Event, date: Date): boolean {
+  const eventDate = parseCalendarDateKey(event.date);
+  if (Number.isNaN(eventDate.getTime())) return false;
+  return eventOccursOn(
+    toCalendarDateKey(eventDate),
+    event,
+    date,
+    toCalendarDateKey(date),
+  );
+}
+
 function eventOccursOn(
   startKey: string,
   event: Event,

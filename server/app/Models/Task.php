@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 
 class Task extends Model
 {
+    protected $hidden = ['user_id'];
     protected $fillable = [
         'title',
         'note',
@@ -32,6 +33,21 @@ class Task extends Model
             'reminder' => 'integer',
             'area_id' => 'integer',
         ];
+    }
+
+    protected static function booted()
+    {
+        static::creating(function ($task) {
+            if (is_null($task->user_id) && auth('sanctum')->check()) {
+                $task->user_id = auth('sanctum')->id();
+            }
+        });
+
+        static::addGlobalScope('user', function ($query) {
+            if (auth('sanctum')->check()) {
+                $query->whereRaw('user_id = ?::uuid', [auth('sanctum')->id()]);
+            }
+        });
     }
 
     public function project(): BelongsTo

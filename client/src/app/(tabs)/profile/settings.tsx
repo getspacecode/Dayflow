@@ -4,21 +4,20 @@ import Text from "@/components/ui/Text";
 import Switch from "@/components/ui/Switch";
 import ThemeSelector from "@/components/selectors/ThemeSelector";
 import { getColor, withOpacity } from "@/data/colors";
+import { router } from "expo-router";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import {
   Bell,
-  CalendarDays,
   ChevronRight,
-  Download,
-  Globe,
   LogOut,
   Trash2,
 } from "lucide-react-native";
 import { ReactNode, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealUp, revealZoom } from "@/utils/animations";
 import * as Notifications from "expo-notifications";
 
 async function requestNotificationPermission() {
@@ -79,13 +78,6 @@ export default function Settings() {
 
   const iconColor = getColor("textSecondary", isDark);
 
-  const value = (text: string) => (
-    <>
-      <Text className="text-text-secondary text-body">{text}</Text>
-      <ChevronRight size={20} color={iconColor} />
-    </>
-  );
-
   useEffect(() => {
     async function checkPermission() {
       const status = await getNotificationsPermission();
@@ -104,7 +96,7 @@ export default function Settings() {
         <Header title="Settings" />
 
         <Animated.View
-          entering={FadeInDown.delay(60).duration(400)}
+          entering={revealUp(60)}
           className="mt-6"
         >
           <Text weight="semibold" className="text-h2 text-text-primary mb-3">
@@ -119,7 +111,7 @@ export default function Settings() {
         </Animated.View>
 
         <Animated.View
-          entering={FadeInDown.delay(140).duration(400)}
+          entering={revealUp(140)}
           className="mt-6"
         >
           <Text weight="semibold" className="text-h2 text-text-primary mb-3">
@@ -138,38 +130,24 @@ export default function Settings() {
                   }}
                 />
               }
-            />
-            <Row
-              icon={<Globe size={20} color={iconColor} />}
-              title="Timezone"
-              right={value("Europe/Belgrade")}
-            />
-            <Row
-              icon={<CalendarDays size={20} color={iconColor} />}
-              title="Calendar sync"
-              right={value("Off")}
               isLast
             />
           </View>
         </Animated.View>
 
         <Animated.View
-          entering={FadeInDown.delay(220).duration(400)}
+          entering={revealUp(220)}
           className="mt-6"
         >
           <Text weight="semibold" className="text-h2 text-text-primary mb-3">
-            Your data
+            Account
           </Text>
           <View className="bg-surface border border-border rounded-card overflow-hidden">
-            <Row
-              icon={<Download size={20} color={iconColor} />}
-              title="Export my data"
-              right={<ChevronRight size={20} color={iconColor} />}
-            />
             <Row
               icon={<Trash2 size={20} color={getColor("danger", isDark)} />}
               title="Delete account"
               danger
+              onPress={() => router.push("/(modals)/delete-account")}
               right={
                 <ChevronRight size={20} color={getColor("danger", isDark)} />
               }
@@ -178,13 +156,10 @@ export default function Settings() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(280).duration(400)}>
-          <Text className="text-center text-text-secondary text-caption mt-6">
-            Calendar sync only reads your calendar.
-          </Text>
+        <Animated.View entering={revealZoom(280)}>
           <Pressable
             onPress={() => setLogoutOpen(true)}
-            className="mt-4 w-full h-14 bg-surface border border-border rounded-card flex-row items-center justify-center gap-2 active:opacity-60"
+            className="mt-6 w-full h-14 bg-surface border border-border rounded-card flex-row items-center justify-center gap-2 active:opacity-60"
           >
             <LogOut size={20} color={getColor("textPrimary", isDark)} />
             <Text weight="semibold" className="text-body text-text-primary">

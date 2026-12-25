@@ -1,0 +1,18 @@
+extend type Query {
+  notifications: [Notification!]! @all @guard
+}
+
+extend type Mutation {
+  markNotificationRead(id: ID!): Notification! @guard
+  markAllNotificationsRead: Boolean! @guard
+  deleteNotification(id: ID!): Boolean! @guard
+}
+
+type Notification {
+  id: ID!
+  type: String!
+  title: String!
+  body: String!
+  readAt: String @rename(attribute: "read_at")
+  createdAt: String @rename(attribute: "created_at")
+}

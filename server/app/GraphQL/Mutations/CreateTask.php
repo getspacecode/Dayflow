@@ -3,6 +3,7 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\Area;
+use App\Models\Notification;
 use App\Models\Project;
 use App\Models\Task;
 use GraphQL\Error\Error;
@@ -84,6 +85,8 @@ class CreateTask
             if (! empty($validated['tags'])) {
                 $task->tags()->sync($validated['tags']);
             }
+
+            Notification::record($context->user(), 'task', 'Task created', $task->title);
 
             return $task->load('tags');
         } catch (ModelNotFoundException) {

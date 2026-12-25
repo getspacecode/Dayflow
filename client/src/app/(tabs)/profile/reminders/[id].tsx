@@ -17,7 +17,7 @@ import {
   Trash2,
 } from "lucide-react-native";
 
-import { closePopups, Group, Header, Text, toast } from "@/components";
+import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
 import {
   CompleteReminderDocument,
   DeleteReminderDocument,
@@ -32,6 +32,7 @@ import { getColor } from "@/data/colors";
 import {
   formatReminderRepeat,
   padTime,
+  reminderCompletedSubtitle,
   reminderDetailDate,
 } from "@/utils/reminders";
 
@@ -42,7 +43,9 @@ function ReminderTimeline({ reminder }: { reminder: Reminder }) {
   const date = new Date(reminder.remindAt);
   const now = new Date();
   const hour = date.getHours() + date.getMinutes() / 60;
-  const marker = Number.isNaN(hour) ? 0 : Math.min(100, Math.max(0, (hour / 24) * 100));
+  const marker = Number.isNaN(hour)
+    ? 0
+    : Math.min(100, Math.max(0, (hour / 24) * 100));
   const nowHour = now.getHours() + now.getMinutes() / 60;
   const nowMarker = Math.min(100, Math.max(0, (nowHour / 24) * 100));
 
@@ -134,8 +137,10 @@ function DetailRow({
 
 function snoozeIso(kind: string): string {
   const now = new Date();
-  if (kind === "10 min") return new Date(now.getTime() + 10 * 60000).toISOString();
-  if (kind === "1 hour") return new Date(now.getTime() + 60 * 60000).toISOString();
+  if (kind === "10 min")
+    return new Date(now.getTime() + 10 * 60000).toISOString();
+  if (kind === "1 hour")
+    return new Date(now.getTime() + 60 * 60000).toISOString();
   if (kind === "Tonight") {
     const tonight = new Date(now);
     tonight.setHours(20, 0, 0, 0);
@@ -154,6 +159,7 @@ export default function ReminderDetail() {
   const danger = getColor("danger", isDark);
   const accent = getColor("accent", isDark);
   const warning = getColor("warning", isDark);
+  const success = getColor("success", isDark);
 
   const [{ data, error, fetching }, reexecute] = useQuery<{
     reminder: Reminder | null;
@@ -176,7 +182,6 @@ export default function ReminderDetail() {
   >(SnoozeReminderDocument);
 
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const reminder = data?.reminder;
   const busy = deleting || completing || snoozing;
@@ -191,27 +196,31 @@ export default function ReminderDetail() {
 
   const confirmDelete = () => {
     if (!reminder) return;
-    Alert.alert("Delete reminder", "This reminder will be permanently deleted.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          const result = await deleteReminder({ id: reminder.id });
-          if (result.error) {
-            toast("Could not delete reminder");
-            return;
-          }
-          closePopups();
-          toast("Reminder deleted");
-          router.back();
+    Alert.alert(
+      "Delete reminder",
+      "This reminder will be permanently deleted.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const result = await deleteReminder({ id: reminder.id });
+            if (result.error) {
+              toast("Could not delete reminder");
+              return;
+            }
+            closePopups();
+            toast("Reminder deleted");
+            router.back();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const handleComplete = async () => {
-    if (!reminder || busy) return;
+    if (!reminder || reminder.completed || busy) return;
     const result = await completeReminder({ id: reminder.id });
     if (result.error) {
       toast("Could not complete reminder");
@@ -227,7 +236,7 @@ export default function ReminderDetail() {
   };
 
   const handleSnooze = async (kind: string) => {
-    if (!reminder || busy) return;
+    if (!reminder || reminder.completed || busy) return;
     const result = await snoozeReminder({
       id: reminder.id,
       until: snoozeIso(kind),
@@ -270,6 +279,11 @@ export default function ReminderDetail() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={accent} />
           </View>
+        ) : error && !reminder ? (
+          <ErrorState
+            message="We couldn't load this reminder."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : !reminder ? (
           <View className="flex-1 items-center justify-center">
             <Text weight="semibold" className="text-h2 text-text-primary">
@@ -285,16 +299,24 @@ export default function ReminderDetail() {
           >
             <Animated.View entering={FadeInDown.duration(300)}>
               <View className="flex-row items-center gap-3">
-                <View
-                  className="w-3.5 h-3.5 rounded-xs"
-                  style={{
-                    backgroundColor: warning,
-                    transform: [{ rotate: "45deg" }],
-                  }}
-                />
+                {reminder.completed ? (
+                  <Check size={18} color={success} />
+                ) : (
+                  <View
+                    className="w-3.5 h-3.5 rounded-xs"
+                    style={{
+                      backgroundColor: warning,
+                      transform: [{ rotate: "45deg" }],
+                    }}
+                  />
+                )}
                 <Text
                   weight="bold"
-                  className="text-h1 text-text-primary flex-1"
+                  className={`text-h1 flex-1 ${
+                    reminder.completed
+                      ? "text-text-secondary line-through"
+                      : "text-text-primary"
+                  }`}
                 >
                   {reminder.title}
                 </Text>
@@ -309,6 +331,11 @@ export default function ReminderDetail() {
               <Text className="text-body text-text-secondary mt-1">
                 {reminderDetailDate(reminder)}
               </Text>
+              {reminder.completed ? (
+                <Text className="text-caption text-text-secondary mt-1">
+                  {reminderCompletedSubtitle(reminder)}
+                </Text>
+              ) : null}
             </Animated.View>
 
             <Animated.View entering={FadeInDown.delay(60).duration(300)}>
@@ -351,45 +378,60 @@ export default function ReminderDetail() {
               </Animated.View>
             ) : null}
 
-            <Animated.View entering={FadeInDown.delay(180).duration(300)}>
-              <Text
-                weight="semibold"
-                className="text-h2 text-text-primary mt-6 mb-3"
-              >
-                Snooze
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {["10 min", "1 hour", "Tonight", "Tomorrow"].map((option) => (
-                  <Pressable
-                    key={option}
-                    onPress={() => handleSnooze(option)}
-                    disabled={busy}
-                    className="h-10 px-4 rounded-card border border-border bg-surface items-center justify-center active:opacity-60"
-                    style={{ opacity: busy ? 0.5 : 1 }}
-                  >
-                    <Text className="text-body text-text-primary">
-                      {option}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </Animated.View>
-
+            {!reminder.completed ? (
+              <Animated.View entering={FadeInDown.delay(180).duration(300)}>
+                <Text
+                  weight="semibold"
+                  className="text-h2 text-text-primary mt-6 mb-3"
+                >
+                  Snooze
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {["10 min", "1 hour", "Tonight", "Tomorrow"].map((option) => (
+                    <Pressable
+                      key={option}
+                      onPress={() => handleSnooze(option)}
+                      disabled={busy}
+                      className="h-10 px-4 rounded-card border border-border bg-surface items-center justify-center active:opacity-60"
+                      style={{ opacity: busy ? 0.5 : 1 }}
+                    >
+                      <Text className="text-body text-text-primary">
+                        {option}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Animated.View>
+            ) : null}
           </ScrollView>
         )}
 
         {reminder ? (
-          <Pressable
-            onPress={handleComplete}
-            disabled={busy}
-            className="mt-4 h-14 rounded-card bg-accent flex-row items-center justify-center gap-2 active:opacity-80"
-            style={{ opacity: busy ? 0.5 : 1 }}
-          >
-            <Check size={22} color="#FFFFFF" />
-            <Text weight="semibold" className="text-body text-on-accent">
-              {completing ? "Completing..." : "Mark as done"}
-            </Text>
-          </Pressable>
+          reminder.completed ? (
+            <Pressable
+              onPress={confirmDelete}
+              disabled={busy}
+              className="mt-4 h-14 rounded-card bg-danger flex-row items-center justify-center gap-2 active:opacity-80"
+              style={{ opacity: busy ? 0.5 : 1 }}
+            >
+              <Trash2 size={22} color="#FFFFFF" />
+              <Text weight="semibold" className="text-body text-text-primary">
+                {deleting ? "Deleting..." : "Delete reminder"}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={handleComplete}
+              disabled={busy}
+              className="mt-4 h-14 rounded-card bg-accent flex-row items-center justify-center gap-2 active:opacity-80"
+              style={{ opacity: busy ? 0.5 : 1 }}
+            >
+              <Check size={22} color="#FFFFFF" />
+              <Text weight="semibold" className="text-body text-on-accent">
+                {completing ? "Completing..." : "Mark as done"}
+              </Text>
+            </Pressable>
+          )
         ) : null}
       </View>
     </SafeAreaView>

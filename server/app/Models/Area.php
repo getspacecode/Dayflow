@@ -28,7 +28,12 @@ class Area extends Model
 
     public function unprojectedTasks(): HasMany
     {
-        return $this->tasks()->whereNull('project_id');
+        return $this->hasMany(Task::class)->whereNull('project_id');
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class);
     }
     protected static function booted()
     {

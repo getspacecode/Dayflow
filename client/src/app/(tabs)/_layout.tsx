@@ -60,7 +60,7 @@ export default function TabLayout() {
 
   const tabs = [
     { name: "index", title: "Today", icon: Sun },
-    { name: "tasks/index", title: "Tasks", icon: CheckCircle2 },
+    { name: "tasks", title: "Tasks", icon: CheckCircle2 },
     { name: "events", title: "Events", icon: CalendarClock },
     { name: "calendar/index", title: "Calendar", icon: CalendarDays },
     { name: "profile", title: "Profile", icon: UserCircle },

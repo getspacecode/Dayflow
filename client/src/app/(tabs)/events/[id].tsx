@@ -21,7 +21,7 @@ import {
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
-import { closePopups, Group, Header, Text, toast } from "@/components";
+import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
 import { DeleteEventDocument, Event, EventQuery } from "@/api/event";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { getColor, PROJECT_PALETTE, withOpacity } from "@/data/colors";
@@ -140,8 +140,7 @@ export default function EventDetail() {
         onPress: async () => {
           const result = await deleteEvent({ id: event.id });
           if (result.error) {
-            console.error(result.error);
-            toast("Could not delete event");
+            toast(result.error.message ?? "Could not delete event");
             return;
           }
           closePopups();
@@ -152,7 +151,6 @@ export default function EventDetail() {
     ]);
   };
 
-  if (error) console.error(error);
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
@@ -182,6 +180,11 @@ export default function EventDetail() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={getColor("accent", isDark)} />
           </View>
+        ) : error && !event ? (
+          <ErrorState
+            message="We couldn't load this event."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : !event ? (
           <View className="flex-1 items-center justify-center">
             <Text weight="semibold" className="text-h2 text-text-primary">

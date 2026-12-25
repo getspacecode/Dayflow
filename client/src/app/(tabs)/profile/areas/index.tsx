@@ -1,6 +1,7 @@
 import { Area } from "@/api/area";
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router } from "expo-router";
@@ -14,7 +15,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealSide } from "@/utils/animations";
 
 const AreasQuery = gql`
   query AreasList {
@@ -92,7 +94,7 @@ function AreaCard({ area }: { area: Area }) {
 }
 
 export default function Areas() {
-  const [{ data, fetching }, reexecute] = useQuery<AreasListData>({
+  const [{ data, error, fetching }, reexecute] = useQuery<AreasListData>({
     query: AreasQuery,
     requestPolicy: "network-only",
   });
@@ -110,13 +112,18 @@ export default function Areas() {
 
         {isLoading ? (
           <ActivityIndicator className="mt-10" />
+        ) : error && !areas ? (
+          <ErrorState
+            message="We couldn't load your areas."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : (
           <View className="gap-3 mt-6">
             {areas?.length ? (
               areas.map((area, index) => (
                 <Animated.View
                   key={area.id}
-                  entering={FadeInDown.delay(60 + index * 40).duration(400)}
+                  entering={revealSide(60 + index * 40, "right")}
                 >
                   <AreaCard area={area} />
                 </Animated.View>

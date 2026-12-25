@@ -35,6 +35,9 @@ return [
             // Always set the `Accept: application/json` header.
             Nuwave\Lighthouse\Http\Middleware\AcceptJson::class,
 
+            // Throttle GraphQL requests.
+            'throttle:120,1',
+
             // Logs in a user if they are authenticated.
             // In contrast to Laravel's 'auth' middleware, this delegates auth and permission checks to the field level.
             Nuwave\Lighthouse\Http\Middleware\AttemptAuthentication::class,

@@ -5,7 +5,8 @@ extend type Query {
 
 extend type Mutation {
   createProject(title: String!, desc: String, color: String!, status: String, areaId: ID!, dueAt: String): Project! @guard
-  deleteProject(id: ID!): Boolean!
+  updateProject(id: ID!, title: String!, desc: String, color: String!, status: String, areaId: ID!, dueAt: String): Project! @guard
+  deleteProject(id: ID!): Boolean! @guard
 }
 
 type Project {
@@ -17,6 +18,7 @@ type Project {
   startAt: String @rename(attribute: "start_at")
   dueAt: String @rename(attribute: "due_at")
   completedAt: String @rename(attribute: "completed_at")
+  areaId: ID @rename(attribute: "area_id")
   areaName: String! @with(relation: "area")
   done: Int! @count(relation: "completedTasks")
   total: Int! @count(relation: "tasks")

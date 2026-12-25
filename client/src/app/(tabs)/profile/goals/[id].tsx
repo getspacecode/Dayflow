@@ -20,7 +20,7 @@ import {
   TrendingUp,
 } from "lucide-react-native";
 
-import { closePopups, Group, Header, Text, toast } from "@/components";
+import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
 import GoalGauge from "@/components/goals/GoalGauge";
 import GoalProgressSheet from "@/components/goals/GoalProgressSheet";
 import {
@@ -98,7 +98,6 @@ export default function GoalDetail() {
   >(DeleteGoalDocument);
 
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const goal = data?.goal;
 
@@ -168,6 +167,11 @@ export default function GoalDetail() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={accent} />
           </View>
+        ) : error && !goal ? (
+          <ErrorState
+            message="We couldn't load this goal."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : !goal || !progress || !pace ? (
           <View className="flex-1 items-center justify-center">
             <Text weight="semibold" className="text-h2 text-text-primary">

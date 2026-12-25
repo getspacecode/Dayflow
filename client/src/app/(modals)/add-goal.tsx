@@ -188,13 +188,15 @@ export default function AddGoal() {
   const [localError, setLocalError] = useState<string | null>(null);
   const initialized = useRef(false);
 
-  const [{ data: goalData, fetching: loadingGoal, error: loadError }] =
-    useQuery<{ goal: Goal | null }>({
-      query: GoalQuery,
-      variables: { id },
-      pause: !id,
-      requestPolicy: "network-only",
-    });
+  const [
+    { data: goalData, fetching: loadingGoal, error: loadError },
+    reexecuteGoal,
+  ] = useQuery<{ goal: Goal | null }>({
+    query: GoalQuery,
+    variables: { id },
+    pause: !id,
+    requestPolicy: "network-only",
+  });
 
   const [{ fetching: creating, error: createError }, createGoal] =
     useMutation<GoalMutationData, GoalMutationVars>(CreateGoalDocument);
@@ -327,9 +329,21 @@ export default function AddGoal() {
             Goal not found
           </Text>
           {loadError ? (
-            <Text className="text-danger text-caption mt-2">
-              {loadError.message}
-            </Text>
+            <>
+              <Text className="text-danger text-caption mt-2">
+                {loadError.message}
+              </Text>
+              <Pressable
+                onPress={() =>
+                  reexecuteGoal({ requestPolicy: "network-only" })
+                }
+                className="mt-3 px-4 py-2 rounded-chip bg-accent"
+              >
+                <Text weight="semibold" className="text-caption text-on-accent">
+                  Retry
+                </Text>
+              </Pressable>
+            </>
           ) : null}
         </View>
       </SafeAreaView>

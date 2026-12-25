@@ -87,13 +87,15 @@ export default function AddHabit() {
   const [localError, setLocalError] = useState<string | null>(null);
   const initialized = useRef(false);
 
-  const [{ data: habitData, fetching: loadingHabit, error: loadError }] =
-    useQuery<{ habit: Habit | null }>({
-      query: HabitQuery,
-      variables: { id },
-      pause: !id,
-      requestPolicy: "network-only",
-    });
+  const [
+    { data: habitData, fetching: loadingHabit, error: loadError },
+    reexecuteHabit,
+  ] = useQuery<{ habit: Habit | null }>({
+    query: HabitQuery,
+    variables: { id },
+    pause: !id,
+    requestPolicy: "network-only",
+  });
 
   const [{ fetching: creating, error: createError }, createHabit] =
     useMutation<HabitMutationData, HabitMutationVars>(CreateHabitDocument);
@@ -199,9 +201,21 @@ export default function AddHabit() {
               Habit not found
             </Text>
             {loadError ? (
-              <Text className="text-danger text-caption mt-2">
-                {loadError.message}
-              </Text>
+              <>
+                <Text className="text-danger text-caption mt-2">
+                  {loadError.message}
+                </Text>
+                <Pressable
+                  onPress={() =>
+                    reexecuteHabit({ requestPolicy: "network-only" })
+                  }
+                  className="mt-3 px-4 py-2 rounded-chip bg-accent"
+                >
+                  <Text weight="semibold" className="text-caption text-on-accent">
+                    Retry
+                  </Text>
+                </Pressable>
+              </>
             ) : null}
           </View>
         </SafeAreaView>

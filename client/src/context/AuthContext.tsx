@@ -3,6 +3,7 @@ import {
   AuthUser,
   MeData,
   MeDocument,
+  DeleteAccountDocument,
   LogoutDocument,
   clearSession,
   getToken,
@@ -13,6 +14,7 @@ interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
   logout: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -62,37 +64,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    console.error("Refresh user failed:", lastError);
     throw lastError;
   };
 
   const logout = async () => {
-    try {
-      await client.mutation(LogoutDocument, {}).toPromise();
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      await clearSession();
-      setUser(null);
+    await client
+      .mutation(LogoutDocument, {})
+      .toPromise()
+      .catch(() => null);
+    await clearSession();
+    setUser(null);
+  };
+
+  const deleteAccount = async (password: string) => {
+    const result = await client
+      .mutation(DeleteAccountDocument, { password })
+      .toPromise();
+
+    if (result.error || !result.data?.deleteAccount) {
+      throw new Error(result.error?.message ?? "Could not delete account.");
     }
+
+    await clearSession();
+    setUser(null);
   };
 
   useEffect(() => {
     const initializeAuth = async () => {
-      try {
-        await refreshUser();
-      } catch (error) {
-        console.error("Auth initialization failed:", error);
-      } finally {
-        setIsLoading(false);
-      }
+      await refreshUser().catch(() => undefined);
+      setIsLoading(false);
     };
 
     initializeAuth();
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, logout, deleteAccount, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -7,13 +7,16 @@ import Input from "@/components/ui/Input";
 import { closePopups } from "@/components/ui/PopupButton";
 import SegmentedProgress from "@/components/ui/SegmentedProgress";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
+import { toast } from "@/components/ui/Toast";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Folder, Trash2 } from "lucide-react-native";
+import { Check, FileText, Folder, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { gql, useMutation, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
+import { formatEditedLabel, notePreview } from "@/utils/markdown";
 import {
   ActivityIndicator,
   Pressable,
@@ -47,6 +50,12 @@ const AreaQuery = gql`
         dueAt
         completed
       }
+      notes {
+        id
+        title
+        content
+        updatedAt
+      }
     }
   }
 `;
@@ -65,7 +74,14 @@ const DeleteAreaDocument = gql`
   }
 `;
 
-type AreaData = { area: AreaInfo | null };
+type AreaNote = {
+  id: string;
+  title: string;
+  content: string;
+  updatedAt?: string | null;
+};
+
+type AreaData = { area: (AreaInfo & { notes?: AreaNote[] }) | null };
 type AreaVars = { id: string };
 type UpdateAreaData = { updateArea: { id: string } };
 type UpdateAreaVars = { id: string; name: string; color: string; icon: string };
@@ -115,11 +131,11 @@ export default function Area() {
     requestPolicy: "network-only",
   });
   useFocusRefresh(reexecute);
-  const [{ fetching: updating, error: updateError }, updateArea] = useMutation<
+  const [{ fetching: updating }, updateArea] = useMutation<
     UpdateAreaData,
     UpdateAreaVars
   >(UpdateAreaDocument);
-  const [{ fetching: deleting, error: deleteError }, deleteArea] = useMutation<
+  const [{ fetching: deleting }, deleteArea] = useMutation<
     DeleteAreaData,
     DeleteAreaVars
   >(DeleteAreaDocument);
@@ -138,14 +154,12 @@ export default function Area() {
   const Icon = projectIcons.find((i) => i.id === area?.icon)?.icon ?? Folder;
   const projects = area?.projects ?? [];
   const tasks = area?.unprojectedTasks ?? [];
+  const areaNotes = area?.notes ?? [];
   const openItems = area?.openItemsCount ?? 0;
   const projectsCount = area?.projectsCount ?? projects.length;
   const subtitle = `${projectsCount} ${projectsCount === 1 ? "project" : "projects"}, ${openItems} open ${openItems === 1 ? "item" : "items"}`;
   const isLoading = fetching && !area;
 
-  if (error) console.error(error);
-  if (deleteError) console.error(deleteError);
-  if (updateError) console.error(updateError);
 
   const handleUpdate = async () => {
     if (!updateData.name || !updateData.color || !updateData.icon) return;
@@ -155,16 +169,24 @@ export default function Area() {
       color: updateData.color,
       icon: updateData.icon,
     });
-    if (result.error) return;
+    if (result.error || !result.data?.updateArea) {
+      toast(result.error?.message ?? "Could not update area.");
+      return;
+    }
     closePopups();
+    toast("Area updated");
     reexecute({ requestPolicy: "network-only" });
   };
 
   const handleDelete = async () => {
     const result = await deleteArea({ id });
-    if (result.error) return;
-    router.back();
+    if (result.error || !result.data?.deleteArea) {
+      toast(result.error?.message ?? "Could not delete area.");
+      return;
+    }
     closePopups();
+    toast("Area deleted");
+    router.back();
   };
 
   return (
@@ -226,6 +248,11 @@ export default function Area() {
 
         {isLoading ? (
           <ActivityIndicator className="mt-24" />
+        ) : error && !area ? (
+          <ErrorState
+            message="We couldn't load this area."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : !area ? (
           <View className="mt-24 items-center gap-2">
             <Text weight="semibold" className="text-h1">
@@ -331,6 +358,69 @@ export default function Area() {
                       entering={FadeInDown.delay(320 + index * 40).duration(400)}
                     >
                       <AreaTaskRow task={task} color={area.color} />
+                    </Animated.View>
+                  ))}
+                </View>
+              </Animated.View>
+            )}
+
+            {areaNotes.length > 0 && (
+              <Animated.View
+                entering={FadeInDown.delay(300).duration(400)}
+                className="mt-8"
+              >
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text weight="semibold" className="text-h2">
+                    Notes
+                  </Text>
+                  <Text
+                    weight="semibold"
+                    className="text-text-secondary text-caption"
+                  >
+                    {areaNotes.length}
+                  </Text>
+                </View>
+                <View className="gap-3">
+                  {areaNotes.map((note, index) => (
+                    <Animated.View
+                      key={note.id}
+                      entering={FadeInDown.delay(340 + index * 40).duration(400)}
+                    >
+                      <Pressable
+                        onPress={() =>
+                          router.push(
+                            `/(tabs)/profile/notes/${note.id}` as any,
+                          )
+                        }
+                        className="rounded-card border border-border bg-surface p-4 active:opacity-60"
+                      >
+                        <View className="flex-row items-start gap-3">
+                          <View
+                            className="rounded-card p-2"
+                            style={{
+                              backgroundColor: withOpacity(area.color, 0.2),
+                            }}
+                          >
+                            <FileText size={18} color={area.color} />
+                          </View>
+                          <View className="flex-1">
+                            <Text weight="semibold" className="text-body">
+                              {note.title}
+                            </Text>
+                            {notePreview(note.content) ? (
+                              <Text
+                                className="text-text-secondary text-caption mt-1"
+                                numberOfLines={2}
+                              >
+                                {notePreview(note.content)}
+                              </Text>
+                            ) : null}
+                            <Text className="text-text-secondary text-micro mt-1">
+                              {formatEditedLabel(note.updatedAt)}
+                            </Text>
+                          </View>
+                        </View>
+                      </Pressable>
                     </Animated.View>
                   ))}
                 </View>

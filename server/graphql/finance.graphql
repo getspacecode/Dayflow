@@ -1,0 +1,190 @@
+extend type Query {
+  financeAccounts: [FinanceAccount!]! @all @guard
+  financeAccount(id: ID! @eq): FinanceAccount @find(model: "App\\Models\\FinanceAccount") @guard
+  financeCategories: [FinanceCategory!]! @all @guard
+  financeTransactions: [FinanceTransaction!]! @all @guard
+  financeTransaction(id: ID! @eq): FinanceTransaction @find(model: "App\\Models\\FinanceTransaction") @guard
+  financeBudgets: [FinanceBudget!]! @all @guard
+  financeBudget(id: ID! @eq): FinanceBudget @find(model: "App\\Models\\FinanceBudget") @guard
+  financeBills: [FinanceBill!]! @all @guard
+  financeBill(id: ID! @eq): FinanceBill @find(model: "App\\Models\\FinanceBill") @guard
+}
+
+extend type Mutation {
+  createFinanceAccount(
+    name: String!
+    type: String
+    startingBalance: Float
+    color: String
+    currency: String
+    includeInTotal: Boolean
+  ): FinanceAccount! @guard
+
+  updateFinanceAccount(
+    id: ID!
+    name: String!
+    type: String
+    startingBalance: Float
+    color: String
+    currency: String
+    includeInTotal: Boolean
+  ): FinanceAccount! @guard
+
+  deleteFinanceAccount(id: ID!): Boolean! @guard
+
+  createFinanceCategory(
+    name: String!
+    type: String
+    icon: String
+    color: String
+  ): FinanceCategory! @guard
+
+  updateFinanceCategory(
+    id: ID!
+    name: String!
+    type: String
+    icon: String
+    color: String
+  ): FinanceCategory! @guard
+
+  deleteFinanceCategory(id: ID!): Boolean! @guard
+
+  createFinanceTransaction(
+    type: String!
+    amount: Float!
+    title: String
+    note: String
+    occurredAt: String!
+    repeat: String
+    categoryId: ID
+    accountId: ID
+    fromAccountId: ID
+    toAccountId: ID
+  ): FinanceTransaction! @guard
+
+  updateFinanceTransaction(
+    id: ID!
+    type: String!
+    amount: Float!
+    title: String
+    note: String
+    occurredAt: String!
+    repeat: String
+    categoryId: ID
+    accountId: ID
+    fromAccountId: ID
+    toAccountId: ID
+  ): FinanceTransaction! @guard
+
+  deleteFinanceTransaction(id: ID!): Boolean! @guard
+
+  createFinanceBudget(
+    categoryId: ID!
+    limitAmount: Float!
+    period: String
+    alertThreshold: Int
+    carryOver: Boolean
+    startsOn: String
+  ): FinanceBudget! @guard
+
+  updateFinanceBudget(
+    id: ID!
+    categoryId: ID!
+    limitAmount: Float!
+    period: String
+    alertThreshold: Int
+    carryOver: Boolean
+    startsOn: String
+  ): FinanceBudget! @guard
+
+  deleteFinanceBudget(id: ID!): Boolean! @guard
+
+  createFinanceBill(
+    name: String!
+    amount: Float!
+    categoryId: ID
+    accountId: ID
+    repeat: String
+    nextDue: String!
+    reminderDays: Int
+  ): FinanceBill! @guard
+
+  updateFinanceBill(
+    id: ID!
+    name: String!
+    amount: Float!
+    categoryId: ID
+    accountId: ID
+    repeat: String
+    nextDue: String!
+    reminderDays: Int
+  ): FinanceBill! @guard
+
+  deleteFinanceBill(id: ID!): Boolean! @guard
+}
+
+type FinanceAccount {
+  id: ID!
+  name: String!
+  type: String!
+  startingBalance: Float! @rename(attribute: "starting_balance")
+  balance: Float!
+  color: String!
+  currency: String!
+  includeInTotal: Boolean! @rename(attribute: "include_in_total")
+  createdAt: String @rename(attribute: "created_at")
+  updatedAt: String @rename(attribute: "updated_at")
+}
+
+type FinanceCategory {
+  id: ID!
+  name: String!
+  type: String!
+  icon: String!
+  color: String!
+}
+
+type FinanceTransaction {
+  id: ID!
+  type: String!
+  title: String!
+  amount: Float!
+  note: String
+  occurredAt: String! @rename(attribute: "occurred_at")
+  repeat: String!
+  categoryId: ID @rename(attribute: "category_id")
+  category: FinanceCategory @belongsTo
+  accountId: ID @rename(attribute: "account_id")
+  account: FinanceAccount @belongsTo
+  fromAccountId: ID @rename(attribute: "from_account_id")
+  fromAccount: FinanceAccount @belongsTo
+  toAccountId: ID @rename(attribute: "to_account_id")
+  toAccount: FinanceAccount @belongsTo
+  createdAt: String @rename(attribute: "created_at")
+}
+
+type FinanceBudget {
+  id: ID!
+  categoryId: ID! @rename(attribute: "category_id")
+  category: FinanceCategory @belongsTo
+  limitAmount: Float! @rename(attribute: "limit_amount")
+  period: String!
+  alertThreshold: Int! @rename(attribute: "alert_threshold")
+  carryOver: Boolean! @rename(attribute: "carry_over")
+  startsOn: String @rename(attribute: "starts_on")
+  createdAt: String @rename(attribute: "created_at")
+}
+
+type FinanceBill {
+  id: ID!
+  name: String!
+  amount: Float!
+  categoryId: ID @rename(attribute: "category_id")
+  category: FinanceCategory @belongsTo
+  accountId: ID @rename(attribute: "account_id")
+  account: FinanceAccount @belongsTo
+  repeat: String!
+  nextDue: String! @rename(attribute: "next_due")
+  reminderDays: Int! @rename(attribute: "reminder_days")
+  createdAt: String @rename(attribute: "created_at")
+}

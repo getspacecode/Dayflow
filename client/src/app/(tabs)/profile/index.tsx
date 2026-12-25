@@ -8,17 +8,30 @@ import {
 } from "@/components/icons/ProfileIcons";
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import { getColor, ACCENTS } from "@/data/colors";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { RelativePathString, useRouter } from "expo-router";
-import { Bell, ChevronRight, Settings, Wallet } from "lucide-react-native";
+import {
+  Bell,
+  BellRing,
+  ChevronRight,
+  Settings,
+  Wallet,
+} from "lucide-react-native";
 import { gql, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealSide, revealUp, revealZoom } from "@/utils/animations";
 import { ProfilePictureGenerator } from "@/components";
+import {
+  formatCurrency,
+  monthlyBudgetTotals,
+  totalBalance,
+} from "@/utils/finance";
 
 const Query = gql`
   query DashboardStats {
@@ -37,6 +50,22 @@ const Query = gql`
     }
     reminders {
       id
+    }
+    notes {
+      id
+    }
+    financeAccounts {
+      balance
+      includeInTotal
+    }
+    financeTransactions {
+      type
+      amount
+      occurredAt
+    }
+    financeBudgets {
+      period
+      limitAmount
     }
   }
 `;
@@ -109,7 +138,6 @@ export default function Profile() {
     requestPolicy: "network-only",
   });
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const secondary = getColor("textSecondary", isDark);
   const primary = getColor("textPrimary", isDark);
@@ -143,7 +171,7 @@ export default function Profile() {
     },
     {
       label: "Notes",
-      count: 6,
+      count: data?.notes?.length ?? 0,
       Icon: NotesIcon,
       route: "/(tabs)/profile/notes",
     },
@@ -158,6 +186,21 @@ export default function Profile() {
   const computed = computeStats((data?.tasks ?? []) as StatTask[]);
   const maxWeekly = Math.max(1, ...computed.weekly.map((d) => d.count));
   const todayIdx = mondayIndex(new Date());
+  const financeAccounts = data?.financeAccounts ?? [];
+  const financeTransactions = data?.financeTransactions ?? [];
+  const financeBudgets = data?.financeBudgets ?? [];
+  const now = new Date();
+  const financeTotals = monthlyBudgetTotals(
+    financeBudgets,
+    financeTransactions,
+    new Date(now.getFullYear(), now.getMonth(), 1),
+  );
+  const financeSummary =
+    financeTotals.monthly.length > 0
+      ? `${formatCurrency(Math.abs(financeTotals.remaining))} ${
+          financeTotals.remaining >= 0 ? "left" : "over"
+        }`
+      : formatCurrency(totalBalance(financeAccounts));
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
@@ -169,6 +212,10 @@ export default function Profile() {
         <Header
           title="Profile"
           back={false}
+          search={{
+            enabled: true,
+            fn: () => router.push("/(modals)/search"),
+          }}
           right={
             <Pressable
               onPress={() => router.push("/(tabs)/profile/settings")}
@@ -179,26 +226,45 @@ export default function Profile() {
           }
         />
 
+        {error && !data ? (
+          <ErrorState
+            message="We couldn't load your profile data."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
+        ) : (
+          <>
         <Animated.View
-          entering={FadeInDown.delay(60).duration(400)}
-          className="mt-4 flex-row items-center gap-4"
+          entering={revealUp(60)}
+          className="mt-4"
         >
-          <ProfilePictureGenerator name={user?.name ?? "Guest"} />
-          <View className="gap-1">
-            <View className="flex-row items-center gap-2">
-              <Text weight="semibold" className="text-h2 text-text-primary">
-                {user?.name}
+          <Pressable
+            onPress={() => router.push("/(modals)/edit-profile")}
+            className="flex-row items-center gap-4 active:opacity-60"
+          >
+            <ProfilePictureGenerator
+              name={user?.name ?? "Guest"}
+              photoUrl={user?.profile_photo_url}
+            />
+            <View className="gap-1 flex-1">
+              <View className="flex-row items-center gap-2">
+                <Text
+                  weight="semibold"
+                  className="text-h2 text-text-primary"
+                  numberOfLines={1}
+                >
+                  {user?.name}
+                </Text>
+                <ChevronRight size={20} color={secondary} />
+              </View>
+              <Text className="text-text-secondary text-caption" numberOfLines={1}>
+                {user?.email}
               </Text>
-              <ChevronRight size={20} color={secondary} />
             </View>
-            <Text className="text-text-secondary text-caption">
-              {user?.email}
-            </Text>
-          </View>
+          </Pressable>
         </Animated.View>
 
         <Animated.View
-          entering={FadeInDown.delay(120).duration(400)}
+          entering={revealSide(120, "right")}
           className="bg-surface border border-border rounded-card p-4 mt-4"
         >
           <View className="flex-row justify-between">
@@ -277,7 +343,7 @@ export default function Profile() {
           {stats.map((stat, index) => (
             <Animated.View
               key={stat.label}
-              entering={FadeInDown.delay(180 + index * 60).duration(400)}
+              entering={revealZoom(180 + index * 60)}
               className="w-[31.5%] h-28"
             >
               <Pressable
@@ -300,9 +366,20 @@ export default function Profile() {
         </View>
 
         <Animated.View
-          entering={FadeInDown.delay(400).duration(400)}
+          entering={revealUp(400)}
           className="border border-border bg-surface rounded-card overflow-hidden mt-4"
         >
+          <Pressable
+            onPress={() => router.push("/(modals)/notifications")}
+            className="flex-row active:opacity-40 items-center justify-between px-4 py-4 border-b border-border mx-0"
+          >
+            <View className="flex-row items-center gap-3">
+              <BellRing size={20} color={secondary} />
+              <Text className="text-body text-text-primary">Notifications</Text>
+            </View>
+            <ChevronRight size={20} color={secondary} />
+          </Pressable>
+
           <Pressable
             onPress={() => router.push("/(tabs)/profile/reminders")}
             className="flex-row active:opacity-40 items-center justify-between px-4 py-4 border-b border-border mx-0"
@@ -319,18 +396,21 @@ export default function Profile() {
             </View>
           </Pressable>
 
-          <View className="flex-row items-center justify-between px-4 py-4 border-b border-border">
+          <Pressable
+            onPress={() => router.push("/(tabs)/profile/finance")}
+            className="flex-row items-center justify-between px-4 py-4 border-b border-border active:opacity-60"
+          >
             <View className="flex-row items-center gap-3">
               <Wallet size={20} color={secondary} />
               <Text className="text-body text-text-primary">Finance</Text>
             </View>
             <View className="flex-row items-center gap-2">
               <Text className="text-text-secondary text-caption">
-                €415.50 left
+                {financeSummary}
               </Text>
               <ChevronRight size={20} color={secondary} />
             </View>
-          </View>
+          </Pressable>
 
           <Pressable
             onPress={() => router.push("/(tabs)/profile/settings")}
@@ -343,6 +423,8 @@ export default function Profile() {
             <ChevronRight size={20} color={secondary} />
           </Pressable>
         </Animated.View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

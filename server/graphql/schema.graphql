@@ -8,6 +8,9 @@
 #import ./reminders.graphql
 #import ./habits.graphql
 #import ./goals.graphql
+#import ./notes.graphql
+#import ./finance.graphql
+#import ./notifications.graphql
 
 type Query
 

@@ -4,6 +4,7 @@ import BackButton from "@/components/layout/BackButton";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, router } from "expo-router";
 import { Mail } from "lucide-react-native";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Keyboard,
@@ -14,7 +15,8 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { revealSide, revealUp } from "@/utils/animations";
 import { z } from "zod";
 import { gql, useMutation } from "urql";
 
@@ -38,6 +40,7 @@ export default function ForgotPassword() {
     ForgotPasswordData,
     ForgotPasswordVars
   >(ForgotPasswordDocument);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   const {
     control,
@@ -50,6 +53,7 @@ export default function ForgotPassword() {
   });
 
   const onSubmit = async (data: ResetPasswordForm) => {
+    setLocalError(null);
     try {
       const result = await forgotPassword({ email: data.email });
       if (result.error) throw result.error;
@@ -60,9 +64,15 @@ export default function ForgotPassword() {
         [{ text: "OK", onPress: () => router.replace("/login") }],
       );
     } catch (error) {
-      console.log("Forgot password failed:", error);
+      setLocalError(
+        error instanceof Error
+          ? error.message
+          : "Could not send the reset link. Try again.",
+      );
     }
   };
+
+  const errorMessage = localError ?? error?.message ?? null;
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -71,7 +81,7 @@ export default function ForgotPassword() {
           <BackButton />
 
           <Animated.View
-            entering={FadeInDown.duration(400)}
+            entering={revealSide(0, "left")}
             className="mt-14 flex flex-col gap-2"
           >
             <Text weight="bold" className="text-display text-text-primary">
@@ -83,16 +93,16 @@ export default function ForgotPassword() {
             </Text>
           </Animated.View>
 
-          {error && (
+          {errorMessage ? (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-card">
               <Text weight="medium" className="text-danger text-caption">
-                {error.message}
+                {errorMessage}
               </Text>
             </View>
-          )}
+          ) : null}
 
           <Animated.View
-            entering={FadeInDown.delay(100).duration(400)}
+            entering={revealUp(100)}
             className="mt-8 flex flex-col gap-4"
           >
             <View>

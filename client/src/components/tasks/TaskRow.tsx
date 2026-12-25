@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 import { Pressable, useColorScheme, View } from "react-native";
+import { router } from "expo-router";
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useMutation } from "urql";
 import {
@@ -91,7 +92,7 @@ function TaskRow({
     const completed = !task.completed;
     const result = await completeTask({ id, completed });
     if (result.error) {
-      console.error(result.error);
+      toast(result.error.message ?? "Could not update task");
       return;
     }
 
@@ -118,7 +119,7 @@ function TaskRow({
 
     const result = await deleteTask({ id });
     if (result.error) {
-      console.error(result.error);
+      toast(result.error.message ?? "Could not delete task");
       return;
     }
 
@@ -202,7 +203,16 @@ function TaskRow({
         </View>
       )}
     >
-      <View className="bg-bg" style={{ opacity: busy ? 0.5 : 1 }}>
+      <Pressable
+        onPress={() =>
+          task.id
+            ? router.push(`/(tabs)/tasks/${task.id}` as any)
+            : undefined
+        }
+        disabled={busy || !task.id}
+        className="bg-bg"
+        style={{ opacity: busy ? 0.5 : 1 }}
+      >
         <View className="flex-row items-center gap-3 py-3">
           {task.completed ? (
             <View className="bg-success/20 rounded-pill p-1.5">
@@ -252,7 +262,7 @@ function TaskRow({
           </View>
         </View>
         {!swiping && <View className="h-px bg-border ml-9" />}
-      </View>
+      </Pressable>
     </Swipeable>
   );
 }

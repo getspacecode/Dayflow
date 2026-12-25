@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useRouter } from "expo-router";
 import { Lock, Mail, User } from "lucide-react-native";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   Pressable,
   View,
@@ -15,7 +15,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { revealSide, revealUp } from "@/utils/animations";
 import { z } from "zod";
 import { gql, useMutation } from "urql";
 import { AuthPayload, saveSession } from "@/api/auth";
@@ -41,6 +42,7 @@ const RegisterDocument = gql`
         email
         email_verified_at
         profile_photo_path
+        profile_photo_url
       }
     }
   }
@@ -98,6 +100,7 @@ export default function Registration() {
     refreshUser,
   } = useAuth();
   const [passGrade, setPassGrade] = useState<number>(0);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [{ fetching: isLoading, error }, register] = useMutation<
     RegisterData,
     RegisterVars
@@ -105,7 +108,6 @@ export default function Registration() {
   const {
     control,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -113,10 +115,11 @@ export default function Registration() {
     mode: "onChange",
   });
   const router = useRouter();
-  const currentPassword = watch("password");
+  const currentPassword = useWatch({ control, name: "password" }) ?? "";
   const strengthInfo = getStrengthText(passGrade);
 
   const onSubmit = async (data: RegisterForm) => {
+    setLocalError(null);
     try {
       const result = await register({
         name: data.name,
@@ -138,16 +141,23 @@ export default function Registration() {
         params: { email: data.email },
       });
     } catch (error) {
-      console.error("Registration failed:", error);
+      setLocalError(
+        error instanceof Error
+          ? error.message
+          : "Could not create your account. Try again.",
+      );
     }
   };
+
+  const errorMessage = localError ?? error?.message ?? null;
+
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <SafeAreaView className="bg-bg flex-1">
         <View className="p-4 flex-1">
           <BackButton />
 
-          <Animated.View entering={FadeInDown.duration(400)} className="flex flex-col gap-2 mt-14">
+          <Animated.View entering={revealSide(0, "left")} className="flex flex-col gap-2 mt-14">
             <Text weight="bold" className="text-display text-text-primary">
               Create your account
             </Text>
@@ -156,16 +166,16 @@ export default function Registration() {
             </Text>
           </Animated.View>
 
-          {error && (
+          {errorMessage ? (
             <View className="mt-4 p-3 bg-danger/10 border border-danger rounded-card">
               <Text weight="medium" className="text-danger text-caption">
-                {error.message}
+                {errorMessage}
               </Text>
             </View>
-          )}
+          ) : null}
 
           <Animated.View
-            entering={FadeInDown.delay(100).duration(400)}
+            entering={revealUp(100)}
             className="mt-6 flex flex-col gap-4"
           >
             <View>
@@ -273,7 +283,7 @@ export default function Registration() {
             </Pressable>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(200).duration(400)}>
+          <Animated.View entering={revealUp(200)}>
             <SocialAuth />
           </Animated.View>
 

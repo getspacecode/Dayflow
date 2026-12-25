@@ -34,8 +34,8 @@ import {
   Sun,
   Moon,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react-native";
-import { LucideIcon } from "lucide-react-native";
 
 export interface IconData {
   id: string;

@@ -1,6 +1,7 @@
 import { View, Pressable, Linking, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealUp, revealZoom } from "@/utils/animations";
 import { Mail } from "lucide-react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
@@ -10,7 +11,7 @@ import BackButton from "@/components/layout/BackButton";
 import { MeData, MeDocument } from "@/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { client } from "@/data/graphql";
-import { VerifyEmailCanvas } from "@/components";
+import { VerifyEmailCanvas, toast } from "@/components";
 
 const ResendVerificationDocument = gql`
   mutation ResendVerification {
@@ -34,19 +35,17 @@ export default function VerifyEmail() {
           .query<MeData>(MeDocument, {}, { requestPolicy: "network-only" })
           .toPromise();
         const user = result.data?.me;
-        console.log("CHECK:", user?.email_verified_at, result.error?.message);
-
         if (user?.email_verified_at) {
           await refreshUser(); // _layout redirects to tabs
           clearInterval(interval);
         }
-      } catch (error) {
-        console.error("Verification check failed:", error);
+      } catch {
+        return;
       }
     }, 2000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [refreshUser]);
 
   const handleOpenMail = () => {
     Linking.openURL("mailto:").catch(() => {
@@ -60,13 +59,12 @@ export default function VerifyEmail() {
   >(ResendVerificationDocument);
 
   const handleResend = async () => {
-    try {
-      const result = await resendVerification({});
-      if (result.error) throw result.error;
-      console.log("RESEND SUCCESS:", result.data);
-    } catch (error) {
-      console.log("RESEND ERROR:", error);
+    const result = await resendVerification({});
+    if (result.error || !result.data?.resendVerification) {
+      toast(result.error?.message ?? "Could not resend the verification link.");
+      return;
     }
+    toast("Verification link sent");
   };
 
   return (
@@ -75,7 +73,7 @@ export default function VerifyEmail() {
         <BackButton />
 
         <Animated.View
-          entering={FadeInDown.duration(400)}
+          entering={revealUp()}
           className="mt-10 flex flex-col items-center"
         >
           <VerifyEmailCanvas />
@@ -93,7 +91,7 @@ export default function VerifyEmail() {
         </Animated.View>
 
         <Animated.View
-          entering={FadeInDown.delay(120).duration(400)}
+          entering={revealZoom(120)}
           className="mt-12 flex flex-col gap-4"
         >
           <Pressable

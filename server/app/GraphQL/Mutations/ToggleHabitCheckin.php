@@ -3,6 +3,7 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\Habit;
+use App\Models\Notification;
 use GraphQL\Error\Error;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
@@ -39,6 +40,7 @@ class ToggleHabitCheckin
             $existing->delete();
         } else {
             $habit->checkins()->create(['date' => $date]);
+            Notification::record($context->user(), 'habit', 'Habit checked in', $habit->title);
         }
 
         return $habit->load(['area', 'checkins']);

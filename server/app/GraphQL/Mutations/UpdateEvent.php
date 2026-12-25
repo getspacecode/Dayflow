@@ -3,6 +3,7 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\Event;
+use App\Models\Notification;
 use App\Models\Project;
 use GraphQL\Error\Error;
 use Illuminate\Support\Facades\Validator;
@@ -104,6 +105,8 @@ class UpdateEvent
                 );
             }
         }
+
+        Notification::record($context->user(), 'event', 'Event updated', $event->title);
 
         return $event->load(['attendees', 'project', 'area']);
     }

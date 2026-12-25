@@ -3,6 +3,7 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\Event;
+use App\Models\Notification;
 use App\Models\Project;
 use GraphQL\Error\Error;
 use Illuminate\Support\Facades\Validator;
@@ -47,6 +48,7 @@ class CreateEvent
 
         $event->save();
         $this->replaceAttendees($event, $validated['attendees'] ?? []);
+        Notification::record($context->user(), 'event', 'Event created', $event->title);
 
         return $event->load(['attendees', 'project', 'area']);
     }

@@ -44,7 +44,6 @@ export function useTaskNotificationSync(tasks?: Task[]) {
 
         const result = await setTaskNotification({ id, notificationId });
         if (result.error) {
-          console.error(result.error);
           attempted.current.delete(id);
         }
       })();

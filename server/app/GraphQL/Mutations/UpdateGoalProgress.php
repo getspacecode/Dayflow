@@ -3,6 +3,7 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\Goal;
+use App\Models\Notification;
 use GraphQL\Error\Error;
 use Illuminate\Support\Facades\Validator;
 use Nuwave\Lighthouse\Support\Contracts\GraphQLContext;
@@ -32,6 +33,7 @@ class UpdateGoalProgress
             $goal->note = $validated['note'];
         }
         $goal->save();
+        Notification::record($context->user(), 'goal', 'Goal progress updated', $goal->title);
 
         return $goal->load(['area', 'project']);
     }

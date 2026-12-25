@@ -16,7 +16,10 @@ interface ChipProps extends Omit<PressableProps, "onPress"> {
   label: string;
   selected?: boolean;
   icon?: LucideIcon;
+  iconColor?: string;
   colorDot?: string;
+  size?: "md" | "lg";
+  textClassName?: string;
   onPress?: () => void;
 }
 
@@ -31,7 +34,10 @@ export function Chip({
   label,
   selected = false,
   icon: Icon,
+  iconColor,
   colorDot,
+  size = "md",
+  textClassName,
   className,
   onPress,
   ...props
@@ -40,12 +46,15 @@ export function Chip({
   const isDark = colorScheme === "dark";
 
   const textColor = selected ? "text-on-accent" : "text-text-primary";
-  const iconColor = selected ? "#FFFFFF" : getColor("textSecondary", isDark);
+  const resolvedIconColor =
+    iconColor ?? (selected ? "#FFFFFF" : getColor("textSecondary", isDark));
 
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-row items-center justify-center h-8 px-3 rounded-chip border active:opacity-70 ${
+      className={`flex-row items-center justify-center ${
+        size === "lg" ? "h-10 px-3.5" : "h-8 px-3"
+      } rounded-chip border active:opacity-70 ${
         selected ? "bg-accent border-accent" : "bg-surface border-border"
       } ${className || ""}`}
       {...props}
@@ -57,9 +66,9 @@ export function Chip({
         />
       )}
 
-      {Icon && <Icon size={14} color={iconColor} className="mr-1.5" />}
+      {Icon && <Icon size={size === "lg" ? 16 : 14} color={resolvedIconColor} className="mr-1.5" />}
 
-      <Text weight="semibold" className={`text-caption ${textColor}`}>
+      <Text weight="semibold" className={`${textClassName ?? "text-caption"} ${textColor}`}>
         {label}
       </Text>
     </Pressable>

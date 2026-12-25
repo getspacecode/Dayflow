@@ -2,26 +2,31 @@
 
 namespace App\GraphQL\Mutations;
 
+use App\Models\Notification;
 use App\Models\Task;
-use Arr;
-use Error;
-use Validator;
+use GraphQL\Error\Error;
+use Nuwave\Lighthouse\Support\Contracts\GraphQLContext;
 
 class CompleteTask
 {
-    public function __invoke(mixed $root, array $args)
+    public function __invoke(mixed $root, array $args, GraphQLContext $context): bool
     {
-        $id = $args['id'];
-        $task = Task::find($id);
+        $task = Task::query()
+            ->where('id', $args['id'])
+            ->where('user_id', $context->user()->id)
+            ->first();
+
         if (! $task) {
             throw new Error('That task doesnt exist');
         }
-        $data = array_filter(Arr::only($args, ['id', 'completed']), fn($value) => $value !== null);
-        $validated = Validator::make($data, [
-            'completed' => 'boolean|required',
-            'id' => 'integer|required'
-        ])->validate();
-        $task->update($validated);
+
+        $task->completed = (bool) $args['completed'];
+        $task->save();
+
+        if ($task->completed) {
+            Notification::record($context->user(), 'task', 'Task completed', $task->title);
+        }
+
         return true;
     }
 }

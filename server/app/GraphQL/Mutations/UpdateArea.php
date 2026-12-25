@@ -6,12 +6,16 @@ use App\Models\Area;
 use GraphQL\Error\Error;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
+use Nuwave\Lighthouse\Support\Contracts\GraphQLContext;
 
 class UpdateArea
 {
-    public function __invoke(mixed $root, array $args): Area
+    public function __invoke(mixed $root, array $args, GraphQLContext $context): Area
     {
-        $area = Area::find($args['id']);
+        $area = Area::query()
+            ->where('id', $args['id'])
+            ->where('user_id', $context->user()->id)
+            ->first();
 
         if (! $area) {
             throw new Error('Area not found.');

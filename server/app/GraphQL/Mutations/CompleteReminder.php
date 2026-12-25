@@ -2,6 +2,7 @@
 
 namespace App\GraphQL\Mutations;
 
+use App\Models\Notification;
 use App\Models\Reminder;
 use GraphQL\Error\Error;
 use Illuminate\Support\Carbon;
@@ -41,6 +42,7 @@ class CompleteReminder
         }
 
         $reminder->save();
+        Notification::record($context->user(), 'reminder', 'Reminder completed', $reminder->title);
 
         return $reminder->load('project');
     }

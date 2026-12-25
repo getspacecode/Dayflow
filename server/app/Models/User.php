@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\NewAccessToken;
 
@@ -69,6 +70,34 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Goal::class);
     }
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class);
+    }
+    public function financeAccounts(): HasMany
+    {
+        return $this->hasMany(FinanceAccount::class);
+    }
+    public function financeCategories(): HasMany
+    {
+        return $this->hasMany(FinanceCategory::class);
+    }
+    public function financeTransactions(): HasMany
+    {
+        return $this->hasMany(FinanceTransaction::class);
+    }
+    public function financeBudgets(): HasMany
+    {
+        return $this->hasMany(FinanceBudget::class);
+    }
+    public function financeBills(): HasMany
+    {
+        return $this->hasMany(FinanceBill::class);
+    }
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
     protected function casts(): array
     {
         return [
@@ -80,5 +109,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getEmailVerifiedAtAttribute($value): ?string
     {
         return $value === null ? null : \Illuminate\Support\Carbon::parse($value)->toIso8601String();
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        return $this->profile_photo_path
+            ? Storage::disk('s3')->url($this->profile_photo_path)
+            : null;
     }
 }

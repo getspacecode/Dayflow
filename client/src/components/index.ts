@@ -1,6 +1,7 @@
 // UI primitives
 export { default as Chips, Chip } from "./ui/Chips";
 export type { ChipData } from "./ui/Chips";
+export { default as ErrorState } from "./ui/ErrorState";
 export { default as EditButton } from "./ui/EditButton";
 export { default as Group } from "./ui/Group";
 export { default as Header } from "./ui/Header";

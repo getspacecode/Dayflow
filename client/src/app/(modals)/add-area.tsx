@@ -10,6 +10,7 @@ import Input from "@/components/ui/Input";
 import ColorPicker from "@/components/selectors/ColorPicker";
 import IconPicker from "@/components/selectors/IconPicker";
 import Text from "@/components/ui/Text";
+import { toast } from "@/components/ui/Toast";
 import { projectIcons, IconData } from "@/data/icons";
 import { PROJECT_PALETTE, withOpacity } from "@/data/colors";
 
@@ -28,11 +29,10 @@ export default function AddArea() {
   const [name, setName] = useState("");
   const [color, setColor] = useState(PROJECT_PALETTE[0]);
   const [selectedIcon, setSelectedIcon] = useState<IconData>(projectIcons[0]);
-  const [{ fetching: isPending, error }, createArea] = useMutation<
+  const [{ fetching: isPending }, createArea] = useMutation<
     CreateAreaData,
     CreateAreaVars
   >(CreateAreaDocument);
-  if (error) console.error(error);
 
   const handleSave = async () => {
     if (!name.trim()) return;
@@ -41,7 +41,11 @@ export default function AddArea() {
       name: name.trim(),
       icon: selectedIcon.id,
     });
-    if (result.error) return;
+    if (result.error || !result.data?.createArea) {
+      toast(result.error?.message ?? "Could not create area.");
+      return;
+    }
+    toast("Area created");
     router.back();
   };
 

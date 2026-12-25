@@ -1,11 +1,13 @@
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealZoom } from "@/utils/animations";
 import { router } from "expo-router";
 import { useQuery } from "urql";
 
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import GoalGauge from "@/components/goals/GoalGauge";
 import { Goal, GoalsQuery } from "@/api/goal";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
@@ -64,7 +66,6 @@ export default function Goals() {
   });
   const { isDark } = useTheme();
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const goals = data?.goals ?? [];
   const isLoading = fetching && !data;
@@ -84,6 +85,11 @@ export default function Goals() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={getColor("accent", isDark)} />
           </View>
+        ) : error && !data ? (
+          <ErrorState
+            message="We couldn't load your goals."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : (
           <ScrollView
             className="flex-1 mt-5"
@@ -104,7 +110,7 @@ export default function Goals() {
                 {goals.map((goal, index) => (
                   <Animated.View
                     key={goal.id}
-                    entering={FadeInDown.delay(index * 50).duration(350)}
+                    entering={revealZoom(index * 50)}
                   >
                     <GoalCard goal={goal} />
                   </Animated.View>

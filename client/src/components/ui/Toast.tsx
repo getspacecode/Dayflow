@@ -1,24 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/ui/Text";
-import { Animated, Dimensions, Easing, PanResponder, View } from "react-native";
+import { Animated, Dimensions, Easing, PanResponder, Pressable, View } from "react-native";
 import { useTheme } from "@/context/ThemeContext";
 import { ACCENTS } from "@/data/colors";
 
-let show: ((message: string) => void) | null = null;
+type ToastOptions = {
+  actionLabel?: string;
+  onAction?: () => void | Promise<void>;
+};
 
-export function toast(message: string) {
-  show?.(message);
+let show: ((message: string, options?: ToastOptions) => void) | null = null;
+
+export function toast(message: string, options?: ToastOptions) {
+  show?.(message, options);
 }
 
 export function Toaster() {
-  const [current, setCurrent] = useState({ id: 0, message: "" });
+  const [current, setCurrent] = useState<{
+    id: number;
+    message: string;
+    options?: ToastOptions;
+  }>({ id: 0, message: "" });
   const hide = useCallback(() => {
-    setCurrent((prev) => ({ ...prev, message: "" }));
+    setCurrent((prev) => ({ ...prev, message: "", options: undefined }));
   }, []);
 
   useEffect(() => {
-    show = (message) => setCurrent((prev) => ({ id: prev.id + 1, message }));
+    show = (message, options) =>
+      setCurrent((prev) => ({ id: prev.id + 1, message, options }));
     return () => {
       show = null;
     };
@@ -27,15 +37,22 @@ export function Toaster() {
   if (!current.message) return null;
 
   return (
-    <ToastView key={current.id} message={current.message} onHide={hide} />
+    <ToastView
+      key={current.id}
+      message={current.message}
+      options={current.options}
+      onHide={hide}
+    />
   );
 }
 
 function ToastView({
   message,
+  options,
   onHide,
 }: {
   message: string;
+  options?: ToastOptions;
   onHide: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -78,7 +95,9 @@ function ToastView({
     };
 
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, { dx, dy }) =>
+        Math.abs(dx) > 6 || Math.abs(dy) > 6,
       onPanResponderMove: (_, { dx, dy }) => {
         const horizontal = Math.abs(dx) > Math.abs(dy);
         position.setValue({
@@ -88,11 +107,9 @@ function ToastView({
       },
       onPanResponderRelease: (_, { dx, dy }) => {
         const horizontal = Math.abs(dx) > Math.abs(dy);
-        const tapped = Math.abs(dx) < 5 && Math.abs(dy) < 5;
         const screenWidth = Dimensions.get("window").width;
 
-        if (tapped) slideOut(0, -200);
-        else if (horizontal && Math.abs(dx) > 80)
+        if (horizontal && Math.abs(dx) > 80)
           slideOut(Math.sign(dx) * screenWidth, 0);
         else if (!horizontal && dy < -30) slideOut(0, -200);
         else slideBack();
@@ -117,16 +134,40 @@ function ToastView({
         transform: position.getTranslateTransform(),
       }}
     >
-      <View
+      <Pressable
+        onPress={onHide}
         className={`rounded-card px-4 overflow-hidden border ${
           isDark ? "bg-surface border-border" : "bg-text-primary border-transparent"
         }`}
       >
-        <Text className="py-4 text-body text-on-accent">{message}</Text>
+        <View className="flex-row items-center gap-3">
+          <Text className="flex-1 py-4 text-body text-on-accent">
+            {message}
+          </Text>
+          {options?.actionLabel && options.onAction ? (
+            <Pressable
+              onPress={(event) => {
+                event.stopPropagation();
+                onHide();
+                void options.onAction?.();
+              }}
+              hitSlop={8}
+              className="px-2 py-2 active:opacity-60"
+            >
+              <Text
+                weight="semibold"
+                className="text-body"
+                style={{ color: isDark ? accentColor : "#C7D2FE" }}
+              >
+                {options.actionLabel}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <Animated.View
           style={{ width, height: 2, backgroundColor: accentColor }}
         />
-      </View>
+      </Pressable>
     </Animated.View>
   );
 }

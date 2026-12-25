@@ -58,6 +58,52 @@ export const CompleteTaskDocument = gql`
   }
 `;
 
+export const UpdateTaskDocument = gql`
+  mutation UpdateTask(
+    $id: ID!
+    $title: String!
+    $note: String
+    $dueAt: String!
+    $priority: Int
+    $projectId: ID
+    $areaId: ID
+    $reminder: Int
+    $repeat: String
+    $completed: Boolean
+    $tags: [ID!]
+  ) {
+    updateTask(
+      id: $id
+      title: $title
+      note: $note
+      dueAt: $dueAt
+      priority: $priority
+      projectId: $projectId
+      areaId: $areaId
+      reminder: $reminder
+      repeat: $repeat
+      completed: $completed
+      tags: $tags
+    ) {
+      id
+      title
+      note
+      dueAt
+      priority
+      projectId
+      areaId
+      reminder
+      repeat
+      completed
+      notificationId
+      tags {
+        id
+        name
+      }
+    }
+  }
+`;
+
 export const DeleteTaskDocument = gql`
   mutation DeleteTask($id: ID!) {
     deleteTask(id: $id)

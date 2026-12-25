@@ -7,6 +7,7 @@ export interface AuthUser {
   email: string;
   email_verified_at: string | null;
   profile_photo_path: string | null;
+  profile_photo_url: string | null;
 }
 
 export interface AuthPayload {
@@ -31,7 +32,48 @@ export const MeDocument = gql`
       email
       email_verified_at
       profile_photo_path
+      profile_photo_url
     }
+  }
+`;
+
+export const UpdateProfileDocument = gql`
+  mutation UpdateProfile(
+    $name: String!
+    $email: String!
+    $profilePhotoBase64: String
+    $profilePhotoMimeType: String
+  ) {
+    updateProfile(
+      name: $name
+      email: $email
+      profilePhotoBase64: $profilePhotoBase64
+      profilePhotoMimeType: $profilePhotoMimeType
+    ) {
+      id
+      name
+      email
+      email_verified_at
+      profile_photo_path
+      profile_photo_url
+    }
+  }
+`;
+
+export type UpdateProfileVars = {
+  name: string;
+  email: string;
+  profilePhotoBase64?: string | null;
+  profilePhotoMimeType?: string | null;
+};
+
+export type UpdateProfileData = {
+  updateProfile: AuthUser;
+};
+
+export const DeleteAccountDocument = gql`
+  mutation DeleteAccount($password: String!) {
+    deleteAccount(password: $password)
   }
 `;
 

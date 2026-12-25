@@ -5,6 +5,8 @@ extend type Query {
 
 extend type Mutation {
   createTag(name: String!): Tag! @guard
+  updateTag(id: ID!, name: String!): Tag! @guard
+  deleteTag(id: ID!): Boolean! @guard
 }
 
 type Tag {

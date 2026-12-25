@@ -51,7 +51,7 @@ function RootNavigation() {
         router.replace("/login");
       }
     }
-  }, [user, isLoading, segments]);
+  }, [user, isLoading, segments, isAuthenticated, router]);
 
   if (isLoading) {
     return (
@@ -66,6 +66,7 @@ function RootNavigation() {
   }[] = [
     { name: "(modals)/add-task", options: { sheetAllowedDetents: [1] } },
     { name: "(modals)/add-event" },
+    { name: "(modals)/add-note", options: { sheetAllowedDetents: [1] } },
     {
       name: "(modals)/add-project",
       options: { sheetAllowedDetents: [0.8] },
@@ -94,6 +95,41 @@ function RootNavigation() {
         sheetAllowedDetents: [0.9],
       },
     },
+    { name: "(modals)/search", options: { sheetAllowedDetents: [1] } },
+    { name: "(modals)/filters", options: { sheetAllowedDetents: [0.92] } },
+    { name: "(modals)/notifications", options: { sheetAllowedDetents: [1] } },
+    {
+      name: "(modals)/quick-capture",
+      options: {
+        sheetAllowedDetents: [0.96],
+        sheetExpandsWhenScrolledToEdge: false,
+      },
+    },
+    {
+      name: "(modals)/delete-account",
+      options: { sheetAllowedDetents: [0.86] },
+    },
+    {
+      name: "(modals)/edit-profile",
+      options: { sheetAllowedDetents: [0.92] },
+    },
+    { name: "(modals)/add-transaction", options: { sheetAllowedDetents: [1] } },
+    {
+      name: "(modals)/add-account",
+      options: { sheetAllowedDetents: [0.92] },
+    },
+    {
+      name: "(modals)/add-budget",
+      options: { sheetAllowedDetents: [0.92] },
+    },
+    {
+      name: "(modals)/add-bill",
+      options: { sheetAllowedDetents: [0.92] },
+    },
+    {
+      name: "(modals)/add-category",
+      options: { sheetAllowedDetents: [0.9] },
+    },
   ];
 
   const modalOptions: NativeStackNavigationOptions = {
@@ -114,6 +150,9 @@ function RootNavigation() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="event/[id]" />
+        <Stack.Screen name="reminder/[id]" />
+        <Stack.Screen name="task/[id]" />
         <Stack.Screen name="+not-found" />
 
         {modals.map((m) => (

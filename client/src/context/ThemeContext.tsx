@@ -39,7 +39,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         if (saved.accent in ACCENTS) setAccentState(saved.accent);
       })
       .finally(() => setReady(true));
-  }, []);
+  }, [setColorScheme]);
 
   const save = (m: ThemeMode, a: AccentName) =>
     AsyncStorage.setItem(KEY, JSON.stringify({ mode: m, accent: a }));

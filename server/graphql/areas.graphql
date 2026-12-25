@@ -19,4 +19,6 @@ type Area {
   openItemsCount: Int! @count(relation: "openTasks")
   projects: [Project] @hasMany
   unprojectedTasks: [Task] @hasMany
+  notes: [Note!]! @hasMany
+  notesCount: Int! @count(relation: "notes")
 }

@@ -7,13 +7,15 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealUp, revealZoom } from "@/utils/animations";
 import { router } from "expo-router";
 import { useQuery } from "urql";
 import { Search } from "lucide-react-native";
 
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import AddButton from "@/components/layout/AddButton";
 import { Event, EventsQuery } from "@/api/event";
@@ -35,10 +37,14 @@ function groupEvents(events: Event[] | undefined, query: string): EventGroup[] {
   const filtered = events
     .filter((event) => {
       if (!search) return true;
-      return (
-        event.title.toLowerCase().includes(search) ||
-        (event.location ?? "").toLowerCase().includes(search)
-      );
+      const haystack = [
+        event.title,
+        event.location ?? "",
+        event.note ?? "",
+        event.project?.title ?? "",
+        event.area?.name ?? "",
+      ];
+      return haystack.some((value) => value.toLowerCase().includes(search));
     })
     .slice()
     .sort((a, b) => {
@@ -88,8 +94,6 @@ export default function Events() {
     todayDate.getMonth() + 1,
   ).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
 
-  if (error) console.error(error);
-
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="flex-1 p-4">
@@ -109,7 +113,7 @@ export default function Events() {
         />
 
         {searchOpen ? (
-          <Animated.View entering={FadeInDown.duration(250)}>
+          <Animated.View entering={revealUp()}>
             <Input
               autoFocus
               placeholder="Search events"
@@ -125,6 +129,11 @@ export default function Events() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={getColor("accent", isDark)} />
           </View>
+        ) : error && !data ? (
+          <ErrorState
+            message="We couldn't load your events."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : (
           <ScrollView
             style={{ flex: 1 }}
@@ -147,7 +156,7 @@ export default function Events() {
               groups.map((group) => (
                 <Animated.View
                   key={group.date}
-                  entering={FadeInDown.duration(300)}
+                  entering={revealZoom()}
                   className="flex-row mb-6"
                 >
                   <View className="w-16 items-center pt-1">

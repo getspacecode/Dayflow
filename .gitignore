@@ -1,0 +1,14 @@
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+node_modules/
+.expo/
+dist/
+web-build/
+db/data/
+db/dumps/
+db/postgres.log
+client/.expo/
+client/expo-env.d.ts

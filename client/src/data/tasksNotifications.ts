@@ -13,8 +13,8 @@ export async function cancelTaskNotification(
 
   try {
     await Notifications.cancelScheduledNotificationAsync(notificationId);
-  } catch (error) {
-    console.error("Failed to cancel task notification:", error);
+  } catch {
+    return;
   }
 }
 
@@ -46,8 +46,7 @@ export async function scheduleTaskNotification(
         date: dueAt,
       },
     });
-  } catch (error) {
-    console.error("Failed to schedule task notification:", error);
+  } catch {
     return null;
   }
 }
@@ -75,8 +74,7 @@ export async function snoozeTaskNotification(
         date: new Date(Date.now() + minutes * 60 * 1000),
       },
     });
-  } catch (error) {
-    console.error("Failed to schedule task notification:", error);
+  } catch {
     return null;
   }
 }

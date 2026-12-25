@@ -2,6 +2,7 @@ import { Check, TrashIcon } from "lucide-react-native";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   useColorScheme,
@@ -15,8 +16,11 @@ import { gql, useMutation, useQuery } from "urql";
 import SegmentedProgress from "@/components/ui/SegmentedProgress";
 import { Chip } from "@/components/ui/Chips";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
+import { toast } from "@/components/ui/Toast";
 import { closePopups, Group, Header } from "@/components";
 import { palette } from "@/data";
+import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 
 const ProjectQuery = gql`
   query Project($id: ID!) {
@@ -89,12 +93,13 @@ function formatDue(dueAt: string | null) {
 export default function Project() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [filter, setFilter] = useState<"all" | "tasks">("all");
-  const [{ data, error, fetching }] = useQuery<ProjectData>({
+  const [{ data, error, fetching }, reexecute] = useQuery<ProjectData>({
     query: ProjectQuery,
     variables: { id },
     requestPolicy: "network-only",
   });
-  const [{ error: deleteProjectError }, deleteProject] = useMutation(gql`
+  useFocusRefresh(reexecute);
+  const [, deleteProject] = useMutation(gql`
     mutation Project($id: ID!) {
       deleteProject(id: $id)
     }
@@ -106,32 +111,48 @@ export default function Project() {
     .slice()
     .sort((a, b) => Number(a.completed) - Number(b.completed));
 
-  if (error) console.error(error);
+  const handleDelete = () => {
+    closePopups();
+    Alert.alert(
+      "Delete project",
+      "This project and its tasks will be permanently deleted.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const result = await deleteProject({ id });
+            if (result.error || !result.data?.deleteProject) {
+              toast(result.error?.message ?? "Could not delete project.");
+              return;
+            }
+            toast("Project deleted");
+            router.back();
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
       <View className="flex-1 p-4">
         <Header
           edit={{
-            enabled: true,
-            title: "Edit project",
-            children: (
-              <Text className="text-text-secondary text-caption">
-                Editing projects is not available yet.
-              </Text>
-            ),
+            enabled: Boolean(project),
+            fn: () =>
+              router.push({
+                pathname: "/(modals)/add-project",
+                params: { id: project?.id ?? "" },
+              } as any),
           }}
           more={{
             enabled: true,
             children: (
               <Group>
                 <Pressable
-                  onPress={async () => {
-                    const result = await deleteProject({ id });
-                    if (result.error) console.error(result.error);
-                    router.back();
-                    closePopups();
-                  }}
+                  onPress={handleDelete}
                   className="flex-row gap-3 rounded-button"
                 >
                   <TrashIcon size={20} color={colors.danger} />
@@ -144,6 +165,11 @@ export default function Project() {
 
         {fetching && !project ? (
           <ActivityIndicator className="mt-24" />
+        ) : error && !project ? (
+          <ErrorState
+            message="We couldn't load this project."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : !project ? (
           <View className="mt-24 items-center gap-2">
             <Text weight="semibold" className="text-h1">

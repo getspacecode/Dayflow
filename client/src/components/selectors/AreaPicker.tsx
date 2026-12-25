@@ -40,7 +40,7 @@ export default function AreaPicker({
   autoSelectFirst?: boolean;
   allowNone?: boolean;
 }) {
-  const [{ data, fetching }, reexecute] = useQuery<AreaOptionsData>({
+  const [{ data, fetching, error }, reexecute] = useQuery<AreaOptionsData>({
     query: AreasOptionsQuery,
     requestPolicy: "network-only",
   });
@@ -68,6 +68,18 @@ export default function AreaPicker({
   }, [areas, selectedArea, onSelect]);
 
   if (fetching && !areas) return <ActivityIndicator />;
+  if (error && !areas) {
+    return (
+      <Pressable
+        onPress={() => reexecute({ requestPolicy: "network-only" })}
+        className="active:opacity-60"
+      >
+        <Text className="text-danger text-caption">
+          Could not load areas. Tap to retry.
+        </Text>
+      </Pressable>
+    );
+  }
   if (!areas?.length)
     return <Text className="text-text-secondary text-body">{emptyText}</Text>;
 

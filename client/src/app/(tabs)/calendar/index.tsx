@@ -138,10 +138,6 @@ export default function Calendar() {
   useFocusRefresh(reexecuteTasks);
   useFocusRefresh(reexecuteReminders);
 
-  if (eventsError) console.error(eventsError);
-  if (tasksError) console.error(tasksError);
-  if (remindersError) console.error(remindersError);
-
   const weekDates = useMemo(
     () => getCalendarWeekDates(selectedDate),
     [selectedDate],
@@ -254,9 +250,9 @@ export default function Calendar() {
   const openItem = (item: CalendarItem) => {
     setDaySheetOpen(false);
     if (item.type === "event") {
-      router.push(`/(tabs)/events/${item.id}` as any);
+      router.push(`/event/${item.id}` as any);
     } else if (item.type === "reminder") {
-      router.push(`/(tabs)/profile/reminders/${item.id}` as any);
+      router.push(`/reminder/${item.id}` as any);
     } else {
       router.push("/(tabs)/tasks" as any);
     }

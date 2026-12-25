@@ -1,0 +1,20 @@
+extend type Query {
+  notes: [Note!]! @all @guard
+  note(id: ID! @eq): Note @find(model: "App\\Models\\Note") @guard
+}
+
+extend type Mutation {
+  createNote(title: String!, content: String, areaId: ID): Note! @guard
+  updateNote(id: ID!, title: String!, content: String, areaId: ID): Note! @guard
+  deleteNote(id: ID!): Boolean! @guard
+}
+
+type Note {
+  id: ID!
+  title: String!
+  content: String!
+  areaId: ID @rename(attribute: "area_id")
+  area: Area @belongsTo
+  createdAt: String @rename(attribute: "created_at")
+  updatedAt: String @rename(attribute: "updated_at")
+}

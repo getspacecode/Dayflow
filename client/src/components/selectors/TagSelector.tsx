@@ -15,6 +15,7 @@ import { gql, useMutation, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor } from "@/data/colors";
+import { toast } from "@/components/ui/Toast";
 
 const TagsQuery = gql`
   query TagsList {
@@ -40,6 +41,7 @@ type CreateTagVars = { name: string };
 
 type Props = {
   onSelect: (ids: string[]) => void;
+  defaultSelected?: string[];
 };
 
 function PopupAddTag({
@@ -63,15 +65,14 @@ function PopupAddTag({
     const name = tagName.trim();
     if (!name || isPending) return;
 
-    try {
-      const result = await addTag({ name });
-      if (result.error) throw result.error;
-      setTagName("");
-      onClose();
-      onAdded();
-    } catch (error) {
-      console.log("Failed to add tag:", error);
+    const result = await addTag({ name });
+    if (result.error || !result.data?.createTag) {
+      toast(result.error?.message ?? "Could not create tag.");
+      return;
     }
+    setTagName("");
+    onClose();
+    onAdded();
   };
 
   return (
@@ -118,14 +119,16 @@ function PopupAddTag({
   );
 }
 
-export default function TagSelector({ onSelect }: Props) {
+export default function TagSelector({ onSelect, defaultSelected }: Props) {
   const [{ data, error, fetching }, reexecute] = useQuery<TagsData>({
     query: TagsQuery,
     requestPolicy: "network-only",
   });
   useFocusRefresh(reexecute);
   const tags = data?.tags;
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(() =>
+    defaultSelected ? [...defaultSelected] : [],
+  );
   const [popup, setPopup] = useState(false);
   const { isDark } = useTheme();
   const iconColor = getColor("textSecondary", isDark);
@@ -140,9 +143,17 @@ export default function TagSelector({ onSelect }: Props) {
   };
 
   if (fetching && !tags) return <ActivityIndicator />;
-  if (error) {
-    console.log("Tags error:", error);
-    return <Text className="text-danger">Failed to load tags</Text>;
+  if (error && !tags) {
+    return (
+      <Pressable
+        onPress={() => reexecute({ requestPolicy: "network-only" })}
+        className="active:opacity-60"
+      >
+        <Text className="text-danger text-caption">
+          Failed to load tags. Tap to retry.
+        </Text>
+      </Pressable>
+    );
   }
   if (!tags) return null;
 

@@ -2,6 +2,7 @@
 
 namespace App\GraphQL\Mutations;
 
+use App\Models\Notification;
 use App\Models\Project;
 use App\Models\Reminder;
 use GraphQL\Error\Error;
@@ -56,6 +57,7 @@ class CreateReminder
         }
 
         $reminder->save();
+        Notification::record($context->user(), 'reminder', 'Reminder created', $reminder->title);
 
         return $reminder->load('project');
     }

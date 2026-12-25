@@ -2,7 +2,12 @@ import { Reminder } from "@/api/reminder";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type ReminderGroupKey = "today" | "tomorrow" | "week" | "later";
+export type ReminderGroupKey =
+  | "today"
+  | "tomorrow"
+  | "week"
+  | "later"
+  | "completed";
 
 export type ReminderGroup = {
   key: ReminderGroupKey;
@@ -115,6 +120,19 @@ export function reminderLeftLabel(reminder: Reminder): string {
   return date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 
+export function reminderCompletedSubtitle(reminder: Reminder): string {
+  const date = new Date(reminder.completedAt ?? reminder.remindAt);
+  if (Number.isNaN(date.getTime())) return "Completed";
+  const diff = dayDiff(date);
+  const time = padTime(date);
+  if (diff === 0) return `Completed today, ${time}`;
+  if (diff === -1) return `Completed yesterday, ${time}`;
+  return `Completed ${date.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+  })}, ${time}`;
+}
+
 export function groupReminders(reminders: Reminder[]): ReminderGroup[] {
   const now = new Date();
   const active = reminders
@@ -124,12 +142,21 @@ export function groupReminders(reminders: Reminder[]): ReminderGroup[] {
       (a, b) =>
         new Date(a.remindAt).getTime() - new Date(b.remindAt).getTime(),
     );
+  const completed = reminders
+    .filter((reminder) => reminder.completed)
+    .slice()
+    .sort((a, b) => {
+      const aTime = new Date(a.completedAt ?? a.remindAt).getTime();
+      const bTime = new Date(b.completedAt ?? b.remindAt).getTime();
+      return bTime - aTime;
+    });
 
   const groups: Record<ReminderGroupKey, Reminder[]> = {
     today: [],
     tomorrow: [],
     week: [],
     later: [],
+    completed,
   };
 
   for (const reminder of active) {
@@ -147,6 +174,7 @@ export function groupReminders(reminders: Reminder[]): ReminderGroup[] {
     tomorrow: "Tomorrow",
     week: "This week",
     later: "Later",
+    completed: "Completed",
   };
 
   return (Object.keys(groups) as ReminderGroupKey[])

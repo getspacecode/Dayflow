@@ -137,13 +137,15 @@ export default function AddEvent() {
   const [localError, setLocalError] = useState<string | null>(null);
   const initialized = useRef(false);
 
-  const [{ data: eventData, fetching: eventFetching, error: eventError }] =
-    useQuery<{ event: Event | null }>({
-      query: EventQuery,
-      variables: { id },
-      pause: !id,
-      requestPolicy: "network-only",
-    });
+  const [
+    { data: eventData, fetching: eventFetching, error: eventError },
+    reexecuteEvent,
+  ] = useQuery<{ event: Event | null }>({
+    query: EventQuery,
+    variables: { id },
+    pause: !id,
+    requestPolicy: "network-only",
+  });
 
   const [{ fetching: creating, error: createError }, createEvent] = useMutation<
     EventMutationData,
@@ -290,9 +292,21 @@ export default function AddEvent() {
               Event not found
             </Text>
             {eventError ? (
-              <Text className="text-danger text-caption mt-2">
-                {eventError.message}
-              </Text>
+              <>
+                <Text className="text-danger text-caption mt-2">
+                  {eventError.message}
+                </Text>
+                <Pressable
+                  onPress={() =>
+                    reexecuteEvent({ requestPolicy: "network-only" })
+                  }
+                  className="mt-3 px-4 py-2 rounded-chip bg-accent"
+                >
+                  <Text weight="semibold" className="text-caption text-on-accent">
+                    Retry
+                  </Text>
+                </Pressable>
+              </>
             ) : null}
           </View>
         </SafeAreaView>

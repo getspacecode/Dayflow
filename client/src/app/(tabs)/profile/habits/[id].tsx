@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react-native";
 
-import { closePopups, Group, Header, Text, toast } from "@/components";
+import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
 import {
   DeleteHabitDocument,
   Habit,
@@ -236,7 +236,6 @@ export default function HabitDetail() {
   >(DeleteHabitDocument);
 
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const habit = data?.habit;
   const checked = useMemo(
@@ -319,6 +318,11 @@ export default function HabitDetail() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={accent} />
           </View>
+        ) : error && !habit ? (
+          <ErrorState
+            message="We couldn't load this habit."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : !habit ? (
           <View className="flex-1 items-center justify-center">
             <Text weight="semibold" className="text-h2 text-text-primary">

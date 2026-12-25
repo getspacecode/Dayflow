@@ -70,9 +70,20 @@ export default function ProjectSelector({
   }, [projects, onSelect, defaultValue, autoSelectFirst]);
 
   if (fetching && !projects) return <ActivityIndicator />;
-  if (error) {
-    console.error(error);
-    return null;
+  if (error && !projects) {
+    return (
+      <Pressable
+        onPress={() => reexecute({ requestPolicy: "network-only" })}
+        className="flex-row items-center justify-between active:opacity-60"
+      >
+        <View className="flex-row gap-3 items-center">
+          <Folder size={20} color={secondary} />
+          <Text className="text-danger text-caption">
+            Could not load projects. Tap to retry.
+          </Text>
+        </View>
+      </Pressable>
+    );
   }
   if (!projects) return null;
 

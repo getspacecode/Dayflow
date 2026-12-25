@@ -1,12 +1,14 @@
 import { Project } from "@/api/project";
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import { router } from "expo-router";
 import { gql, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealUp, revealZoom } from "@/utils/animations";
 import { ProjectCard } from "@/components";
 
 const ProjectsQuery = gql`
@@ -34,7 +36,6 @@ export default function Projects() {
       requestPolicy: "network-only",
     });
   useFocusRefresh(reexecute);
-  if (err) console.error(err);
   return (
     <SafeAreaView className="bg-bg flex-1">
       <View className="flex-1 p-4">
@@ -45,11 +46,16 @@ export default function Projects() {
         <View className="gap-3 mt-6">
           {fetching && !data ? (
             <ActivityIndicator className="mt-4" />
+          ) : err && !data ? (
+            <ErrorState
+              message="We couldn't load your projects."
+              onRetry={() => reexecute({ requestPolicy: "network-only" })}
+            />
           ) : data?.projects.length ? (
             data.projects.map((p, index) => (
               <Animated.View
                 key={p.id}
-                entering={FadeInDown.delay(60 + index * 40).duration(400)}
+                entering={revealZoom(60 + index * 40)}
               >
                 <Pressable
                   className="active:bg-border"
@@ -65,7 +71,7 @@ export default function Projects() {
             </Text>
           )}
         </View>
-        <Animated.View entering={FadeIn.delay(260).duration(400)}>
+        <Animated.View entering={revealUp(260)}>
           <Text className="text-center text-text-secondary text-caption mt-8">
             Each segment is one item.
           </Text>

@@ -6,13 +6,15 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
+import { revealSide } from "@/utils/animations";
 import { router } from "expo-router";
 import { useQuery } from "urql";
 import { Check, Target } from "lucide-react-native";
 
 import Header from "@/components/ui/Header";
 import Text from "@/components/ui/Text";
+import ErrorState from "@/components/ui/ErrorState";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
@@ -132,7 +134,6 @@ export default function Habits() {
   });
   const { isDark } = useTheme();
   useFocusRefresh(reexecute);
-  if (error) console.error(error);
 
   const habits = data?.habits ?? [];
   const isLoading = fetching && !data;
@@ -152,6 +153,11 @@ export default function Habits() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={getColor("accent", isDark)} />
           </View>
+        ) : error && !data ? (
+          <ErrorState
+            message="We couldn't load your habits."
+            onRetry={() => reexecute({ requestPolicy: "network-only" })}
+          />
         ) : (
           <ScrollView
             className="flex-1 mt-5"
@@ -173,7 +179,7 @@ export default function Habits() {
                   {habits.map((habit, index) => (
                     <Animated.View
                       key={habit.id}
-                      entering={FadeInDown.delay(index * 50).duration(350)}
+                      entering={revealSide(index * 50, "left")}
                     >
                       <HabitCard habit={habit} />
                     </Animated.View>
