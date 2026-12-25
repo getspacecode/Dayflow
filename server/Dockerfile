@@ -20,7 +20,6 @@ RUN mkdir -p /app/.cache/bootstrap/cache \
     /app/.cache/storage/framework/sessions \
     /app/.cache/storage/framework/views \
     /app/.cache/storage/logs \
-    && cp -a /app/bootstrap/. /app/.cache/bootstrap/ \
     && chmod -R 777 /app/.cache
 
 COPY server/docker/Caddyfile /etc/frankenphp/Caddyfile

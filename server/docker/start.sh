@@ -9,5 +9,5 @@ mkdir -p /app/.cache/storage/logs
 
 php artisan migrate --force
 
-exec frankenphp run --config /etc/frankenphp/Caddyfile --adapter caddyfile
+exec /usr/local/bin/frankenphp run --config /etc/frankenphp/Caddyfile --adapter caddyfile
 
