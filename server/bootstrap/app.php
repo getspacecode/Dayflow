@@ -23,5 +23,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->create();
 
 $app->useStoragePath('/app/.cache/storage');
+$app->useBootstrapPath('/app/.cache/bootstrap');
 
 return $app;

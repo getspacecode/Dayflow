@@ -17,8 +17,13 @@ COPY server/ ./
 
 COPY server/docker/Caddyfile /etc/frankenphp/Caddyfile
 COPY server/docker/start.sh /usr/local/bin/start-dayflow
+
 RUN chmod +x /usr/local/bin/start-dayflow \
-    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chmod -R ug+rwX storage bootstrap/cache
+    && mkdir -p /app/.cache/bootstrap/cache \
+       /app/.cache/storage/framework/cache/data \
+       /app/.cache/storage/framework/sessions \
+       /app/.cache/storage/framework/views \
+       /app/.cache/storage/logs \
+    && chmod -R 777 /app/.cache
 
 CMD ["/usr/local/bin/start-dayflow"]
