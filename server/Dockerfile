@@ -10,7 +10,11 @@ FROM dunglas/frankenphp:php8.4-trixie AS app
 
 WORKDIR /app
 
-RUN install-php-extensions pdo_pgsql
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libcap2-bin \
+    && setcap -r /usr/local/bin/frankenphp \
+    && rm -rf /var/lib/apt/lists/* \
+    && install-php-extensions pdo_pgsql
 
 COPY --from=vendor /app/vendor ./vendor
 COPY server/ ./
