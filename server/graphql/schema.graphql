@@ -11,6 +11,7 @@
 #import ./notes.graphql
 #import ./finance.graphql
 #import ./notifications.graphql
+#import ./sync.graphql
 
 type Query
 

@@ -12,7 +12,7 @@ class SetTaskNotificationId
     public function __invoke(mixed $root, array $args, GraphQLContext $context): Task
     {
         $validated = Validator::make($args, [
-            'id' => ['required', 'integer'],
+            'id' => ['required', 'uuid'],
             'notificationId' => ['nullable', 'string', 'max:255'],
         ])->validate();
 

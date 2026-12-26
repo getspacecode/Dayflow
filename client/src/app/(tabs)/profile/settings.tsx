@@ -10,9 +10,14 @@ import { useAuth } from "@/context/AuthContext";
 import {
   Bell,
   ChevronRight,
+  CloudDownload,
+  CloudUpload,
   LogOut,
   Trash2,
 } from "lucide-react-native";
+import BackupSheet, {
+  type SyncMode,
+} from "@/components/settings/BackupSheet";
 import { ReactNode, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,9 +77,10 @@ function Row({
 
 export default function Settings() {
   const { isDark } = useTheme();
-  const { logout } = useAuth();
+  const { logout, isGuest } = useAuth();
   const [notifications, setNotifications] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [syncMode, setSyncMode] = useState<SyncMode | null>(null);
 
   const iconColor = getColor("textSecondary", isDark);
 
@@ -136,38 +142,75 @@ export default function Settings() {
         </Animated.View>
 
         <Animated.View
-          entering={revealUp(220)}
+          entering={revealUp(180)}
           className="mt-6"
         >
           <Text weight="semibold" className="text-h2 text-text-primary mb-3">
-            Account
+            Backup & Restore
           </Text>
           <View className="bg-surface border border-border rounded-card overflow-hidden">
             <Row
-              icon={<Trash2 size={20} color={getColor("danger", isDark)} />}
-              title="Delete account"
-              danger
-              onPress={() => router.push("/(modals)/delete-account")}
-              right={
-                <ChevronRight size={20} color={getColor("danger", isDark)} />
-              }
+              icon={<CloudUpload size={20} color={iconColor} />}
+              title="Back up to account"
+              right={<ChevronRight size={20} color={iconColor} />}
+              onPress={() => setSyncMode("backup")}
+            />
+            <Row
+              icon={<CloudDownload size={20} color={iconColor} />}
+              title="Restore from account"
+              right={<ChevronRight size={20} color={iconColor} />}
+              onPress={() => setSyncMode("restore")}
               isLast
             />
           </View>
         </Animated.View>
 
-        <Animated.View entering={revealZoom(280)}>
-          <Pressable
-            onPress={() => setLogoutOpen(true)}
-            className="mt-6 w-full h-14 bg-surface border border-border rounded-card flex-row items-center justify-center gap-2 active:opacity-60"
-          >
-            <LogOut size={20} color={getColor("textPrimary", isDark)} />
-            <Text weight="semibold" className="text-body text-text-primary">
-              Log out
-            </Text>
-          </Pressable>
-        </Animated.View>
+        {!isGuest ? (
+          <>
+            <Animated.View
+              entering={revealUp(220)}
+              className="mt-6"
+            >
+              <Text weight="semibold" className="text-h2 text-text-primary mb-3">
+                Account
+              </Text>
+              <View className="bg-surface border border-border rounded-card overflow-hidden">
+                <Row
+                  icon={<Trash2 size={20} color={getColor("danger", isDark)} />}
+                  title="Delete account"
+                  danger
+                  onPress={() => router.push("/(modals)/delete-account")}
+                  right={
+                    <ChevronRight
+                      size={20}
+                      color={getColor("danger", isDark)}
+                    />
+                  }
+                  isLast
+                />
+              </View>
+            </Animated.View>
+
+            <Animated.View entering={revealZoom(280)}>
+              <Pressable
+                onPress={() => setLogoutOpen(true)}
+                className="mt-6 w-full h-14 bg-surface border border-border rounded-card flex-row items-center justify-center gap-2 active:opacity-60"
+              >
+                <LogOut size={20} color={getColor("textPrimary", isDark)} />
+                <Text weight="semibold" className="text-body text-text-primary">
+                  Log out
+                </Text>
+              </Pressable>
+            </Animated.View>
+          </>
+        ) : null}
       </ScrollView>
+
+      <BackupSheet
+        visible={syncMode !== null}
+        mode={syncMode ?? "backup"}
+        onClose={() => setSyncMode(null)}
+      />
 
       <Modal
         visible={logoutOpen}

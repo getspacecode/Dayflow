@@ -27,7 +27,11 @@ class UpdateTag
                 'string',
                 'max:20',
                 Rule::unique('tags', 'name')
-                    ->where('user_id', $context->user()->id)
+                    ->where(
+                        fn ($query) => $query
+                            ->where('user_id', $context->user()->id)
+                            ->whereNull('deleted_at')
+                    )
                     ->ignore($tag->id),
             ],
         ])->validate();

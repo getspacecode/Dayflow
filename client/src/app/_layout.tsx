@@ -16,23 +16,25 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/Toast";
 import { Provider } from "urql";
 import { client } from "@/data/graphql";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ThemeProvider } from "@/context/ThemeContext";
+import AnimatedSplash from "@/components/AnimatedSplash";
 
 function RootNavigation() {
-  const { user, isLoading } = useAuth();
+  const { user, isGuest, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const { colorScheme } = useColorScheme();
 
   const isDark = colorScheme === "dark";
 
-  const isAuthenticated = !!user?.email_verified_at;
+  const isAuthenticated = !isGuest && !!user?.email_verified_at;
+  const needsVerification = !!user && !isGuest && !user.email_verified_at;
 
   useEffect(() => {
     if (isLoading) return;
@@ -41,17 +43,13 @@ function RootNavigation() {
 
     if (isAuthenticated && inAuthGroup) {
       router.replace("/(tabs)");
-    } else if (!isAuthenticated && !inAuthGroup) {
-      if (user) {
-        router.replace({
-          pathname: "/verify-email",
-          params: { email: user.email },
-        });
-      } else {
-        router.replace("/login");
-      }
+    } else if (needsVerification && !inAuthGroup) {
+      router.replace({
+        pathname: "/verify-email",
+        params: { email: user?.email ?? "" },
+      });
     }
-  }, [user, isLoading, segments, isAuthenticated, router]);
+  }, [user, isLoading, segments, isAuthenticated, needsVerification, router]);
 
   if (isLoading) {
     return (
@@ -175,6 +173,8 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
   });
+  const [showSplash, setShowSplash] = useState(true);
+  const hideSplash = useCallback(() => setShowSplash(false), []);
 
   useEffect(() => {
     if (loaded) {
@@ -191,6 +191,7 @@ export default function RootLayout() {
           <AuthProvider>
             <RootNavigation />
           </AuthProvider>
+          {showSplash && <AnimatedSplash onFinish={hideSplash} />}
         </GestureHandlerRootView>
       </ThemeProvider>
     </Provider>

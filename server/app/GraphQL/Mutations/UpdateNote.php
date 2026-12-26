@@ -24,7 +24,7 @@ class UpdateNote
         $validated = Validator::make($args, [
             'title' => ['required', 'string', 'max:255'],
             'content' => ['nullable', 'string', 'max:100000'],
-            'areaId' => ['nullable', 'integer'],
+            'areaId' => ['nullable', 'uuid'],
         ])->validate();
 
         $areaId = null;

@@ -24,7 +24,7 @@ class UpdateFinanceBudget
         }
 
         $validated = Validator::make($args, [
-            'categoryId' => ['required', 'integer'],
+            'categoryId' => ['required', 'uuid'],
             'limitAmount' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'period' => ['sometimes', 'nullable', Rule::in(['weekly', 'monthly', 'yearly'])],
             'alertThreshold' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],

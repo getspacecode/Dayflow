@@ -1,6 +1,6 @@
+import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import Text from "@/components/ui/Text";
-import { toast } from "@/components/ui/Toast";
 
 export default function SocialAuth() {
   return (
@@ -12,20 +12,11 @@ export default function SocialAuth() {
       </View>
 
       <Pressable
-        onPress={() => toast("Google sign-in isn't available yet")}
+        onPress={() => router.replace("/(tabs)")}
         className="mt-4 w-full h-14 rounded-card bg-surface border border-border items-center justify-center active:opacity-60"
       >
         <Text weight="semibold" className="text-body text-text-primary">
-          Continue with Google
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={() => toast("Apple sign-in isn't available yet")}
-        className="mt-3 w-full h-14 rounded-card bg-surface border border-border items-center justify-center active:opacity-60"
-      >
-        <Text weight="semibold" className="text-body text-text-primary">
-          Continue with Apple
+          Continue offline
         </Text>
       </Pressable>
     </View>

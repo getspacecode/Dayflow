@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 class Task extends Model
 {
+    use HasUuids, SoftDeletes;
     protected $hidden = ['user_id'];
     protected $fillable = [
         'title',
@@ -22,8 +25,6 @@ class Task extends Model
         'project_id',
         'area_id',
     ];
-    public $incrementing = true;
-    protected $keyType = 'int';
     protected function casts(): array
     {
         return [
@@ -31,7 +32,6 @@ class Task extends Model
             'completed' => 'boolean',
             'priority' => 'integer',
             'reminder' => 'integer',
-            'area_id' => 'integer',
         ];
     }
 

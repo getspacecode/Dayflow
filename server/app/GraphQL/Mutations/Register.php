@@ -24,7 +24,9 @@ class Register
 
         $user = User::create($validated);
 
-        FinanceDefaults::seed($user);
+        if ($args['seedDefaults'] ?? true) {
+            FinanceDefaults::seed($user);
+        }
 
         event(new Registered($user));
 

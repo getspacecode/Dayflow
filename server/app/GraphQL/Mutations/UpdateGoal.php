@@ -37,7 +37,7 @@ class UpdateGoal
             'deadline' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'areaId' => [
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('areas', 'id')->where(
                     fn ($query) => $query->where('user_id', $context->user()->id)
                 ),

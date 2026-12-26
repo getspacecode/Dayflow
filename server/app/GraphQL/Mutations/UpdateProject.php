@@ -29,7 +29,7 @@ class UpdateProject
             'status' => ['nullable', Rule::in(['active', 'completed', 'paused'])],
             'areaId' => [
                 'required',
-                'integer',
+                'uuid',
                 Rule::exists('areas', 'id')->where(
                     fn ($query) => $query->where('user_id', $context->user()->id)
                 ),

@@ -24,10 +24,10 @@ trait ValidatesFinanceTransaction
                 'nullable',
                 Rule::in(['never', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'yearly']),
             ],
-            'categoryId' => ['nullable', 'integer'],
-            'accountId' => ['nullable', 'integer'],
-            'fromAccountId' => ['nullable', 'integer'],
-            'toAccountId' => ['nullable', 'integer'],
+            'categoryId' => ['nullable', 'uuid'],
+            'accountId' => ['nullable', 'uuid'],
+            'fromAccountId' => ['nullable', 'uuid'],
+            'toAccountId' => ['nullable', 'uuid'],
         ])->validate();
 
         $userId = $context->user()->id;
@@ -53,7 +53,7 @@ trait ValidatesFinanceTransaction
                     'fromAccountId' => 'Choose both accounts for a transfer.',
                 ]);
             }
-            if ((int) $validated['fromAccountId'] === (int) $validated['toAccountId']) {
+            if ($validated['fromAccountId'] === $validated['toAccountId']) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'toAccountId' => 'Choose two different accounts for a transfer.',
                 ]);

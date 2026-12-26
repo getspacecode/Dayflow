@@ -20,7 +20,7 @@ class DeleteFinanceBill
             throw new Error('Bill not found.');
         }
 
-        Reminder::withoutGlobalScopes()->where('bill_id', $bill->id)->delete();
+        Reminder::query()->where('bill_id', $bill->id)->delete();
         $bill->delete();
 
         return true;

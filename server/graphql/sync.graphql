@@ -1,0 +1,7 @@
+extend type Query {
+  syncPull(since: String): String! @guard
+}
+
+extend type Mutation {
+  syncPush(changes: String!): String! @guard
+}

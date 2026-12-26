@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Note extends Model
 {
+    use HasUuids, SoftDeletes;
     protected $fillable = ['title', 'content', 'area_id'];
 
     protected $hidden = ['user_id'];
@@ -14,7 +17,6 @@ class Note extends Model
     protected function casts(): array
     {
         return [
-            'area_id' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

@@ -9,14 +9,19 @@ import {
   getToken,
 } from "@/api/auth";
 import { client } from "@/data/graphql";
+import { getGuestProfile } from "@/local/db";
+import { setLocalMode } from "@/local/mode";
 
 interface AuthContextType {
   user: AuthUser | null;
+  isGuest: boolean;
   isLoading: boolean;
   logout: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   refreshUser: () => Promise<void>;
 }
+
+export const GUEST_ID = "local-guest";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -28,10 +33,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = await getToken();
 
     if (!token) {
-      setUser(null);
+      setLocalMode(true);
+      setUser(getGuestProfile());
       return;
     }
 
+    setLocalMode(false);
     let lastError: unknown;
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -50,7 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Token is invalid/expired — drop the stale session.
         if (error instanceof Error && error.message.includes("Unauthenticated")) {
           await clearSession();
-          setUser(null);
+          setLocalMode(true);
+          setUser(getGuestProfile());
           return;
         }
 
@@ -73,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .toPromise()
       .catch(() => null);
     await clearSession();
-    setUser(null);
+    setUser(getGuestProfile());
   };
 
   const deleteAccount = async (password: string) => {
@@ -86,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     await clearSession();
-    setUser(null);
+    setUser(getGuestProfile());
   };
 
   useEffect(() => {
@@ -99,7 +107,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, logout, deleteAccount, refreshUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isGuest: user?.id === GUEST_ID,
+        isLoading,
+        logout,
+        deleteAccount,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

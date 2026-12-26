@@ -31,7 +31,7 @@ class CreateTask
             'areaId' => [
                 'required_without:projectId',
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('areas', 'id')->where(
                     fn($query) => $query->where('user_id', $context->user()->id)
                 ),
@@ -45,7 +45,7 @@ class CreateTask
             'completed' => ['sometimes', 'boolean'],
             'tags' => ['sometimes', 'array'],
             'tags.*' => [
-                'integer',
+                'uuid',
                 Rule::exists('tags', 'id')->where(
                     fn($query) => $query->where('user_id', $context->user()->id)
                 ),

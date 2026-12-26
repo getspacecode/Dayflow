@@ -20,8 +20,8 @@ class CreateFinanceBill
         $validated = Validator::make($args, [
             'name' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999'],
-            'categoryId' => ['required', 'integer'],
-            'accountId' => ['required', 'integer'],
+            'categoryId' => ['required', 'uuid'],
+            'accountId' => ['required', 'uuid'],
             'repeat' => ['sometimes', 'nullable', Rule::in(['never', 'weekly', 'biweekly', 'monthly', 'yearly'])],
             'nextDue' => ['required', 'date_format:Y-m-d'],
             'reminderDays' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:30'],

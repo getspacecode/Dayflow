@@ -16,8 +16,11 @@ class CreateTag
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('tags', 'name')
-                    ->where('user_id', $context->user()->id),
+                Rule::unique('tags', 'name')->where(
+                    fn ($query) => $query
+                        ->where('user_id', $context->user()->id)
+                        ->whereNull('deleted_at')
+                ),
             ],
         ])->validate();
 

@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\User;
-use App\Support\FinanceDefaults;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -77,7 +75,6 @@ return new class extends Migration
             $table->index(['user_id', 'next_due']);
         });
 
-        User::query()->each(fn (User $user) => FinanceDefaults::seed($user));
     }
 
     public function down(): void

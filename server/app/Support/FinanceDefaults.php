@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 class FinanceDefaults
 {
@@ -31,6 +32,7 @@ class FinanceDefaults
         if ($user->financeCategories()->count() === 0) {
             $now = now();
             $rows = array_map(fn (array $category) => [
+                'id' => Str::uuid()->toString(),
                 'user_id' => $user->id,
                 ...$category,
                 'created_at' => $now,

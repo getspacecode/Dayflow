@@ -49,7 +49,7 @@ class UpdateEvent
             ],
             'areaId' => [
                 'nullable',
-                'integer',
+                'uuid',
                 Rule::exists('areas', 'id')->where(
                     fn ($query) => $query->where('user_id', $context->user()->id)
                 ),

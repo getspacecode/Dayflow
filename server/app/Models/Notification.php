@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 class Notification extends Model
 {
+    use HasUuids, SoftDeletes;
     protected $fillable = ['type', 'title', 'body', 'read_at'];
 
     protected $hidden = ['user_id'];

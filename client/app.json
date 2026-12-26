@@ -51,7 +51,8 @@
         {
           "photosPermission": "Allow Dayflow to access your photos so you can choose a profile picture."
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
