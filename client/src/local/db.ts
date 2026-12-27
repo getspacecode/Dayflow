@@ -45,6 +45,13 @@ type LegacyRow = {
   deleted_at: string | null;
 };
 
+export const LOCAL_WORKSPACE_ID = "__local__";
+
+export function normalizeWorkspaceKey(value: string | null | undefined) {
+  const trimmed = value?.trim() ?? "";
+  return trimmed || LOCAL_WORKSPACE_ID;
+}
+
 let database: SQLiteDatabase | null = null;
 let initialized = false;
 
@@ -74,6 +81,160 @@ function tableExists(db: SQLiteDatabase, name: string) {
   return Boolean(row);
 }
 
+function columnExists(db: SQLiteDatabase, table: string, column: string) {
+  const rows = db.getAllSync<{ name: string }>(`PRAGMA table_info("${table}")`);
+  return rows.some((row) => row.name === column);
+}
+
+function readActiveWorkspaceKey(db: SQLiteDatabase) {
+  const row = db.getFirstSync<{ value: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    "workspace_id",
+  );
+  return normalizeWorkspaceKey(row?.value);
+}
+
+export function getActiveWorkspaceKey() {
+  initLocalDb();
+  return readActiveWorkspaceKey(getDatabase());
+}
+
+function ensureScopedSchema(db: SQLiteDatabase) {
+  db.execSync(`
+    CREATE TABLE IF NOT EXISTS workspace_meta (
+      workspace_id TEXT NOT NULL,
+      key TEXT NOT NULL,
+      value TEXT NOT NULL,
+      PRIMARY KEY (workspace_id, key)
+    );
+    CREATE TABLE IF NOT EXISTS entities (
+      workspace_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      data TEXT NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0,
+      base_version TEXT,
+      hash TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (workspace_id, id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_entities_ws_type_deleted ON entities (workspace_id, type, deleted);
+    CREATE INDEX IF NOT EXISTS idx_entities_ws_updated ON entities (workspace_id, updated_at);
+    CREATE TABLE IF NOT EXISTS versions (
+      workspace_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      parent_id TEXT,
+      parent2_id TEXT,
+      commit_id TEXT NOT NULL,
+      data TEXT NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0,
+      schema_v INTEGER NOT NULL,
+      PRIMARY KEY (workspace_id, id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_versions_ws_entity ON versions (workspace_id, entity_id);
+    CREATE INDEX IF NOT EXISTS idx_versions_ws_commit ON versions (workspace_id, commit_id);
+    CREATE TABLE IF NOT EXISTS commits (
+      workspace_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      parent_id TEXT,
+      parent2_id TEXT,
+      branch TEXT NOT NULL,
+      message TEXT NOT NULL,
+      author_id TEXT NOT NULL,
+      device_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      partial INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (workspace_id, id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_commits_ws_created ON commits (workspace_id, created_at);
+    CREATE TABLE IF NOT EXISTS refs (
+      workspace_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      commit_id TEXT,
+      remote_commit_id TEXT,
+      PRIMARY KEY (workspace_id, name)
+    );
+    CREATE TABLE IF NOT EXISTS branch_state (
+      workspace_id TEXT NOT NULL,
+      branch TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      PRIMARY KEY (workspace_id, branch, entity_id)
+    );
+  `);
+}
+
+function migrateWorkspaceTables(db: SQLiteDatabase) {
+  const tables = ["entities", "versions", "commits", "refs", "branch_state"];
+  const legacy = tables.filter(
+    (table) => tableExists(db, table) && !columnExists(db, table, "workspace_id"),
+  );
+  if (!legacy.length) return;
+
+  const activeWorkspace = readActiveWorkspaceKey(db);
+  db.withTransactionSync(() => {
+    for (const table of legacy) {
+      db.execSync(`DROP TABLE IF EXISTS "${table}_legacy_v2"`);
+      db.execSync(`ALTER TABLE "${table}" RENAME TO "${table}_legacy_v2"`);
+    }
+    ensureScopedSchema(db);
+    if (legacy.includes("entities")) {
+      db.runSync(
+        `INSERT INTO entities (workspace_id, id, type, data, deleted, base_version, hash, updated_at)
+         SELECT ?, id, type, data, deleted, base_version, hash, updated_at FROM entities_legacy_v2`,
+        activeWorkspace,
+      );
+    }
+    if (legacy.includes("versions")) {
+      db.runSync(
+        `INSERT INTO versions
+          (workspace_id, id, entity_id, type, parent_id, parent2_id, commit_id, data, deleted, schema_v)
+         SELECT ?, id, entity_id, type, parent_id, parent2_id, commit_id, data, deleted, schema_v
+         FROM versions_legacy_v2`,
+        activeWorkspace,
+      );
+    }
+    if (legacy.includes("commits")) {
+      db.runSync(
+        `INSERT INTO commits
+          (workspace_id, id, parent_id, parent2_id, branch, message, author_id, device_id, created_at, partial)
+         SELECT ?, id, parent_id, parent2_id, branch, message, author_id, device_id, created_at, partial
+         FROM commits_legacy_v2`,
+        activeWorkspace,
+      );
+    }
+    if (legacy.includes("refs")) {
+      db.runSync(
+        `INSERT INTO refs (workspace_id, name, commit_id, remote_commit_id)
+         SELECT ?, name, commit_id, remote_commit_id FROM refs_legacy_v2`,
+        activeWorkspace,
+      );
+    }
+    if (legacy.includes("branch_state")) {
+      db.runSync(
+        `INSERT INTO branch_state (workspace_id, branch, entity_id, version_id)
+         SELECT ?, branch, entity_id, version_id FROM branch_state_legacy_v2`,
+        activeWorkspace,
+      );
+    }
+    db.runSync(
+      `INSERT OR IGNORE INTO workspace_meta (workspace_id, key, value)
+       SELECT ?, key, value FROM meta WHERE key = 'current_branch'`,
+      activeWorkspace,
+    );
+    db.runSync(
+      `INSERT OR REPLACE INTO workspace_meta (workspace_id, key, value)
+       VALUES (?, 'initialized', '1')`,
+      activeWorkspace,
+    );
+    for (const table of legacy) {
+      db.execSync(`DROP TABLE "${table}_legacy_v2"`);
+    }
+  });
+}
+
 function remapValue(value: any, map: Map<string, string>): any {
   if (typeof value === "string") return map.get(value) ?? value;
   if (Array.isArray(value)) return value.map((item) => remapValue(item, map));
@@ -101,6 +262,7 @@ function migrateLegacyRecords(db: SQLiteDatabase) {
     idMap.set(row.id, ulid());
   }
 
+  const activeWorkspace = readActiveWorkspaceKey(db);
   db.withTransactionSync(() => {
     for (const row of rows) {
       const newIdValue = idMap.get(row.id)!;
@@ -121,8 +283,9 @@ function migrateLegacyRecords(db: SQLiteDatabase) {
       const raw = JSON.stringify(full);
       db.runSync(
         `INSERT OR REPLACE INTO entities
-          (id, type, data, deleted, base_version, hash, updated_at)
-          VALUES (?, ?, ?, ?, NULL, ?, ?)`,
+          (workspace_id, id, type, data, deleted, base_version, hash, updated_at)
+          VALUES (?, ?, ?, ?, ?, NULL, ?, ?)`,
+        activeWorkspace,
         newIdValue,
         row.entity,
         raw,
@@ -140,6 +303,45 @@ function migrateLegacyRecords(db: SQLiteDatabase) {
   });
 }
 
+function workspaceInitialized(db: SQLiteDatabase, workspaceId: string) {
+  return Boolean(
+    db.getFirstSync<{ value: string }>(
+      "SELECT value FROM workspace_meta WHERE workspace_id = ? AND key = 'initialized'",
+      workspaceId,
+    ),
+  );
+}
+
+function initializeWorkspaceRecord(
+  db: SQLiteDatabase,
+  workspaceId: string,
+  seedDefaults: boolean,
+) {
+  if (workspaceInitialized(db, workspaceId)) return;
+  db.runSync(
+    `INSERT OR IGNORE INTO refs (workspace_id, name, commit_id, remote_commit_id)
+     VALUES (?, 'main', NULL, NULL)`,
+    workspaceId,
+  );
+  db.runSync(
+    `INSERT OR IGNORE INTO workspace_meta (workspace_id, key, value)
+     VALUES (?, 'current_branch', 'main')`,
+    workspaceId,
+  );
+  db.runSync(
+    `INSERT OR REPLACE INTO workspace_meta (workspace_id, key, value)
+     VALUES (?, 'initialized', '1')`,
+    workspaceId,
+  );
+  if (seedDefaults) seedWorkspaceDefaults();
+}
+
+export function initializeActiveWorkspace(seedDefaults = false) {
+  initLocalDb();
+  const db = getDatabase();
+  initializeWorkspaceRecord(db, readActiveWorkspaceKey(db), seedDefaults);
+}
+
 export function initLocalDb() {
   if (initialized) return;
   const db = openDb();
@@ -149,66 +351,17 @@ export function initLocalDb() {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS entities (
-      id TEXT PRIMARY KEY,
-      type TEXT NOT NULL,
-      data TEXT NOT NULL,
-      deleted INTEGER NOT NULL DEFAULT 0,
-      base_version TEXT,
-      hash TEXT NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_entities_type_deleted ON entities (type, deleted);
-    CREATE INDEX IF NOT EXISTS idx_entities_updated ON entities (updated_at);
-    CREATE TABLE IF NOT EXISTS versions (
-      id TEXT PRIMARY KEY,
-      entity_id TEXT NOT NULL,
-      type TEXT NOT NULL,
-      parent_id TEXT,
-      parent2_id TEXT,
-      commit_id TEXT NOT NULL,
-      data TEXT NOT NULL,
-      deleted INTEGER NOT NULL DEFAULT 0,
-      schema_v INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_versions_entity ON versions (entity_id);
-    CREATE INDEX IF NOT EXISTS idx_versions_commit ON versions (commit_id);
-    CREATE TABLE IF NOT EXISTS commits (
-      id TEXT PRIMARY KEY,
-      parent_id TEXT,
-      parent2_id TEXT,
-      branch TEXT NOT NULL,
-      message TEXT NOT NULL,
-      author_id TEXT NOT NULL,
-      device_id TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      partial INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE TABLE IF NOT EXISTS refs (
-      name TEXT PRIMARY KEY,
-      commit_id TEXT,
-      remote_commit_id TEXT
-    );
-    CREATE TABLE IF NOT EXISTS branch_state (
-      branch TEXT NOT NULL,
-      entity_id TEXT NOT NULL,
-      version_id TEXT NOT NULL,
-      PRIMARY KEY (branch, entity_id)
-    );
   `);
+  migrateWorkspaceTables(db);
+  ensureScopedSchema(db);
   migrateLegacyRecords(db);
-  db.runSync(
-    "INSERT OR IGNORE INTO meta (key, value) VALUES ('current_branch', 'main')",
-  );
   db.runSync(
     "INSERT OR IGNORE INTO meta (key, value) VALUES ('device_id', ?)",
     ulid(),
   );
-  db.runSync(
-    "INSERT OR IGNORE INTO refs (name, commit_id, remote_commit_id) VALUES ('main', NULL, NULL)",
-  );
   initialized = true;
-  seedGuestData();
+  const activeWorkspace = readActiveWorkspaceKey(db);
+  initializeWorkspaceRecord(db, activeWorkspace, true);
 }
 
 function parseRow(row: Row): LocalRecord {
@@ -248,7 +401,8 @@ export function setMeta(key: string, value: string) {
 export function listRecords(entity: LocalEntity): LocalRecord[] {
   initLocalDb();
   const rows = getDatabase().getAllSync<Row>(
-    "SELECT * FROM entities WHERE type = ? AND deleted = 0 ORDER BY updated_at DESC",
+    "SELECT * FROM entities WHERE workspace_id = ? AND type = ? AND deleted = 0 ORDER BY updated_at DESC",
+    getActiveWorkspaceKey(),
     entity,
   );
   return rows.map(parseRow);
@@ -257,7 +411,8 @@ export function listRecords(entity: LocalEntity): LocalRecord[] {
 export function listDeletedRecords(entity: LocalEntity): LocalRecord[] {
   initLocalDb();
   const rows = getDatabase().getAllSync<Row>(
-    "SELECT * FROM entities WHERE type = ? AND deleted = 1 ORDER BY updated_at DESC",
+    "SELECT * FROM entities WHERE workspace_id = ? AND type = ? AND deleted = 1 ORDER BY updated_at DESC",
+    getActiveWorkspaceKey(),
     entity,
   );
   return rows.map(parseRow);
@@ -271,7 +426,8 @@ export function findRecord(
   if (!id) return null;
   initLocalDb();
   const row = getDatabase().getFirstSync<Row>(
-    "SELECT * FROM entities WHERE type = ? AND id = ?",
+    "SELECT * FROM entities WHERE workspace_id = ? AND type = ? AND id = ?",
+    getActiveWorkspaceKey(),
     entity,
     id,
   );
@@ -288,10 +444,12 @@ export function putRecord(
 ) {
   initLocalDb();
   const db = getDatabase();
+  const workspaceId = getActiveWorkspaceKey();
   const timestamp = nowIso();
   const id = record.id || newId();
   const existing = db.getFirstSync<Row>(
-    "SELECT * FROM entities WHERE id = ?",
+    "SELECT * FROM entities WHERE workspace_id = ? AND id = ?",
+    workspaceId,
     id,
   );
   let existingCreatedAt: string | undefined;
@@ -316,15 +474,16 @@ export function putRecord(
       ? options.baseVersion
       : existing?.base_version ?? null;
   db.runSync(
-    `INSERT INTO entities (id, type, data, deleted, base_version, hash, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
+    `INSERT INTO entities (workspace_id, id, type, data, deleted, base_version, hash, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(workspace_id, id) DO UPDATE SET
         type = excluded.type,
         data = excluded.data,
         deleted = excluded.deleted,
         base_version = excluded.base_version,
         hash = excluded.hash,
         updated_at = excluded.updated_at`,
+    workspaceId,
     id,
     entity,
     raw,
@@ -417,8 +576,7 @@ const DEFAULT_CATEGORIES = [
   { name: "Other", type: "income", icon: "more-horizontal", color: "#9CA3AF" },
 ];
 
-function seedGuestData() {
-  if (getMeta("guest_seeded") === "1") return;
+function seedWorkspaceDefaults() {
   if (listRecords("finance_categories").length === 0) {
     for (const category of DEFAULT_CATEGORIES) {
       createRecord("finance_categories", category);
@@ -434,5 +592,4 @@ function seedGuestData() {
       includeInTotal: true,
     });
   }
-  setMeta("guest_seeded", "1");
 }

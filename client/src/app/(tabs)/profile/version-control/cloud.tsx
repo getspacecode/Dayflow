@@ -3,6 +3,7 @@ import { Pressable, View, Share } from "react-native";
 import { router } from "expo-router";
 import {
   Cloud,
+  HardDrive,
   LogOut,
   Plus,
   Trash2,
@@ -115,7 +116,7 @@ export default function VersionControlCloud() {
     runAction("create", async () => {
       if (!createName.trim()) throw new Error("Enter a workspace name.");
       const workspace = await createWorkspace(createName);
-      await bindWorkspace(workspace.id);
+      await bindWorkspace(workspace.id, { seed: true });
       setCreateName("");
       setSuccess(`Created and connected "${workspace.name}".`);
     });
@@ -124,14 +125,21 @@ export default function VersionControlCloud() {
     runAction("join", async () => {
       if (!joinCode.trim()) throw new Error("Enter an invite code.");
       const workspace = await acceptInvite(joinCode);
-      await bindWorkspace(workspace.id);
+      await bindWorkspace(workspace.id, { seed: workspace.refs.length === 0 });
       setJoinCode("");
       setSuccess(`Joined "${workspace.name}" and connected it.`);
     });
 
+  const handleLocal = () =>
+    runAction("local", async () => {
+      await bindWorkspace(null);
+      setInviteResult(null);
+      setSuccess("Switched to the local workspace on this device.");
+    });
+
   const handleConnect = (workspace: CloudWorkspace) =>
     runAction(`connect-${workspace.id}`, async () => {
-      await bindWorkspace(workspace.id);
+      await bindWorkspace(workspace.id, { seed: workspace.refs.length === 0 });
       setInviteResult(null);
       setSuccess(`Connected to "${workspace.name}".`);
     });
@@ -283,6 +291,47 @@ export default function VersionControlCloud() {
         Workspaces
       </Text>
       <Card className="px-4">
+        <View className="py-3">
+          <View className="flex-row items-center gap-3">
+            <View
+              className={`w-10 h-10 rounded-card items-center justify-center ${
+                !boundId ? "bg-accent" : "bg-accent/15"
+              }`}
+            >
+              <HardDrive size={20} color={!boundId ? "#FFFFFF" : accent} />
+            </View>
+            <View className="flex-1">
+              <View className="flex-row items-center gap-2">
+                <Text weight="semibold" className="text-body text-text-primary" numberOfLines={1}>
+                  Local workspace
+                </Text>
+                {!boundId ? (
+                  <View className="flex-row items-center gap-1 px-1.5 py-0.5 rounded-pill bg-accent/15">
+                    <Check size={10} color={accent} />
+                    <Text className="text-micro text-accent" weight="semibold">
+                      connected
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text className="text-caption text-text-secondary mt-0.5">
+                Private to this device
+              </Text>
+            </View>
+            {boundId ? (
+              <Pressable
+                onPress={handleLocal}
+                disabled={Boolean(busy)}
+                className="px-3 py-2 rounded-chip border border-border active:opacity-70"
+              >
+                <Text weight="semibold" className="text-caption text-accent">
+                  Switch
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+        <Divider />
         {workspaces.length ? (
           workspaces.map((workspace, index) => {
             const active = workspace.id === boundId;

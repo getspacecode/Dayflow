@@ -1,6 +1,8 @@
 import type { SQLiteDatabase } from "expo-sqlite";
-import { getDatabase } from "@/local/db";
+import { getActiveWorkspaceKey, getDatabase } from "@/local/db";
 import type { Commit, EntityRow, Ref, Store, Version } from "@/vcs/core/types";
+
+const WORKSPACE_META_KEYS = new Set(["current_branch"]);
 
 type EntityDbRow = {
   id: string;
@@ -109,18 +111,25 @@ export class SQLiteStore implements Store {
     }
   }
 
+  private workspaceId() {
+    return getActiveWorkspaceKey();
+  }
+
   async listEntities(includeDeleted = false): Promise<EntityRow[]> {
+    const workspaceId = this.workspaceId();
     const rows = this.db.getAllSync<EntityDbRow>(
       includeDeleted
-        ? "SELECT * FROM entities ORDER BY updated_at DESC"
-        : "SELECT * FROM entities WHERE deleted = 0 ORDER BY updated_at DESC",
+        ? "SELECT * FROM entities WHERE workspace_id = ? ORDER BY updated_at DESC"
+        : "SELECT * FROM entities WHERE workspace_id = ? AND deleted = 0 ORDER BY updated_at DESC",
+      workspaceId,
     );
     return rows.map(entityFromRow);
   }
 
   async getEntity(id: string): Promise<EntityRow | null> {
     const row = this.db.getFirstSync<EntityDbRow>(
-      "SELECT * FROM entities WHERE id = ?",
+      "SELECT * FROM entities WHERE workspace_id = ? AND id = ?",
+      this.workspaceId(),
       id,
     );
     return row ? entityFromRow(row) : null;
@@ -128,15 +137,16 @@ export class SQLiteStore implements Store {
 
   async upsertEntity(row: EntityRow): Promise<void> {
     this.db.runSync(
-      `INSERT INTO entities (id, type, data, deleted, base_version, hash, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
+      `INSERT INTO entities (workspace_id, id, type, data, deleted, base_version, hash, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(workspace_id, id) DO UPDATE SET
          type = excluded.type,
          data = excluded.data,
          deleted = excluded.deleted,
          base_version = excluded.base_version,
          hash = excluded.hash,
          updated_at = excluded.updated_at`,
+      this.workspaceId(),
       row.id,
       row.type,
       row.data,
@@ -148,12 +158,17 @@ export class SQLiteStore implements Store {
   }
 
   async deleteEntity(id: string): Promise<void> {
-    this.db.runSync("DELETE FROM entities WHERE id = ?", id);
+    this.db.runSync(
+      "DELETE FROM entities WHERE workspace_id = ? AND id = ?",
+      this.workspaceId(),
+      id,
+    );
   }
 
   async getVersion(id: string): Promise<Version | null> {
     const row = this.db.getFirstSync<VersionDbRow>(
-      "SELECT * FROM versions WHERE id = ?",
+      "SELECT * FROM versions WHERE workspace_id = ? AND id = ?",
+      this.workspaceId(),
       id,
     );
     return row ? versionFromRow(row) : null;
@@ -162,8 +177,9 @@ export class SQLiteStore implements Store {
   async insertVersion(version: Version): Promise<void> {
     this.db.runSync(
       `INSERT OR IGNORE INTO versions
-        (id, entity_id, type, parent_id, parent2_id, commit_id, data, deleted, schema_v)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (workspace_id, id, entity_id, type, parent_id, parent2_id, commit_id, data, deleted, schema_v)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      this.workspaceId(),
       version.id,
       version.entityId,
       version.type,
@@ -178,7 +194,8 @@ export class SQLiteStore implements Store {
 
   async listVersionsByEntity(entityId: string): Promise<Version[]> {
     const rows = this.db.getAllSync<VersionDbRow>(
-      "SELECT * FROM versions WHERE entity_id = ? ORDER BY id DESC",
+      "SELECT * FROM versions WHERE workspace_id = ? AND entity_id = ? ORDER BY id DESC",
+      this.workspaceId(),
       entityId,
     );
     return rows.map(versionFromRow);
@@ -186,9 +203,12 @@ export class SQLiteStore implements Store {
 
   async listVersionsByCommitIds(commitIds: string[]): Promise<Version[]> {
     if (!commitIds.length) return [];
+    const workspaceId = this.workspaceId();
     const rows = this.db.getAllSync<VersionDbRow>(
-      `SELECT * FROM versions WHERE commit_id IN (${commitIds.map(() => "?").join(",")})
+      `SELECT * FROM versions
+       WHERE workspace_id = ? AND commit_id IN (${commitIds.map(() => "?").join(",")})
        ORDER BY id ASC`,
+      workspaceId,
       ...commitIds,
     );
     return rows.map(versionFromRow);
@@ -196,7 +216,8 @@ export class SQLiteStore implements Store {
 
   async getCommit(id: string): Promise<Commit | null> {
     const row = this.db.getFirstSync<CommitDbRow>(
-      "SELECT * FROM commits WHERE id = ?",
+      "SELECT * FROM commits WHERE workspace_id = ? AND id = ?",
+      this.workspaceId(),
       id,
     );
     return row ? commitFromRow(row) : null;
@@ -205,8 +226,9 @@ export class SQLiteStore implements Store {
   async insertCommit(commit: Commit): Promise<void> {
     this.db.runSync(
       `INSERT OR IGNORE INTO commits
-        (id, parent_id, parent2_id, branch, message, author_id, device_id, created_at, partial)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (workspace_id, id, parent_id, parent2_id, branch, message, author_id, device_id, created_at, partial)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      this.workspaceId(),
       commit.id,
       commit.parentId,
       commit.parent2Id,
@@ -221,7 +243,8 @@ export class SQLiteStore implements Store {
 
   async listCommits(): Promise<Commit[]> {
     const rows = this.db.getAllSync<CommitDbRow>(
-      "SELECT * FROM commits ORDER BY created_at ASC, id ASC",
+      "SELECT * FROM commits WHERE workspace_id = ? ORDER BY created_at ASC, id ASC",
+      this.workspaceId(),
     );
     return rows.map(commitFromRow);
   }
@@ -231,7 +254,11 @@ export class SQLiteStore implements Store {
       name: string;
       commit_id: string | null;
       remote_commit_id: string | null;
-    }>("SELECT * FROM refs WHERE name = ?", name);
+    }>(
+      "SELECT * FROM refs WHERE workspace_id = ? AND name = ?",
+      this.workspaceId(),
+      name,
+    );
     return row
       ? {
           name: row.name,
@@ -246,7 +273,10 @@ export class SQLiteStore implements Store {
       name: string;
       commit_id: string | null;
       remote_commit_id: string | null;
-    }>("SELECT * FROM refs ORDER BY name ASC");
+    }>(
+      "SELECT * FROM refs WHERE workspace_id = ? ORDER BY name ASC",
+      this.workspaceId(),
+    );
     return rows.map((row) => ({
       name: row.name,
       commitId: row.commit_id,
@@ -256,11 +286,12 @@ export class SQLiteStore implements Store {
 
   async setRef(ref: Ref): Promise<void> {
     this.db.runSync(
-      `INSERT INTO refs (name, commit_id, remote_commit_id)
-       VALUES (?, ?, ?)
-       ON CONFLICT(name) DO UPDATE SET
+      `INSERT INTO refs (workspace_id, name, commit_id, remote_commit_id)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(workspace_id, name) DO UPDATE SET
          commit_id = excluded.commit_id,
          remote_commit_id = excluded.remote_commit_id`,
+      this.workspaceId(),
       ref.name,
       ref.commitId,
       ref.remoteCommitId,
@@ -268,12 +299,17 @@ export class SQLiteStore implements Store {
   }
 
   async deleteRef(name: string): Promise<void> {
-    this.db.runSync("DELETE FROM refs WHERE name = ?", name);
+    this.db.runSync(
+      "DELETE FROM refs WHERE workspace_id = ? AND name = ?",
+      this.workspaceId(),
+      name,
+    );
   }
 
   async getBranchState(branch: string): Promise<Map<string, string>> {
     const rows = this.db.getAllSync<{ entity_id: string; version_id: string }>(
-      "SELECT entity_id, version_id FROM branch_state WHERE branch = ?",
+      "SELECT entity_id, version_id FROM branch_state WHERE workspace_id = ? AND branch = ?",
+      this.workspaceId(),
       branch,
     );
     return new Map(rows.map((row) => [row.entity_id, row.version_id]));
@@ -281,8 +317,9 @@ export class SQLiteStore implements Store {
 
   async setBranchState(branch: string, entityId: string, versionId: string): Promise<void> {
     this.db.runSync(
-      `INSERT OR REPLACE INTO branch_state (branch, entity_id, version_id)
-       VALUES (?, ?, ?)`,
+      `INSERT OR REPLACE INTO branch_state (workspace_id, branch, entity_id, version_id)
+       VALUES (?, ?, ?, ?)`,
+      this.workspaceId(),
       branch,
       entityId,
       versionId,
@@ -290,10 +327,17 @@ export class SQLiteStore implements Store {
   }
 
   async replaceBranchState(branch: string, state: Map<string, string>): Promise<void> {
-    this.db.runSync("DELETE FROM branch_state WHERE branch = ?", branch);
+    const workspaceId = this.workspaceId();
+    this.db.runSync(
+      "DELETE FROM branch_state WHERE workspace_id = ? AND branch = ?",
+      workspaceId,
+      branch,
+    );
     for (const [entityId, versionId] of state) {
       this.db.runSync(
-        "INSERT INTO branch_state (branch, entity_id, version_id) VALUES (?, ?, ?)",
+        `INSERT INTO branch_state (workspace_id, branch, entity_id, version_id)
+         VALUES (?, ?, ?, ?)`,
+        workspaceId,
         branch,
         entityId,
         versionId,
@@ -302,10 +346,22 @@ export class SQLiteStore implements Store {
   }
 
   async deleteBranchState(branch: string): Promise<void> {
-    this.db.runSync("DELETE FROM branch_state WHERE branch = ?", branch);
+    this.db.runSync(
+      "DELETE FROM branch_state WHERE workspace_id = ? AND branch = ?",
+      this.workspaceId(),
+      branch,
+    );
   }
 
   async getMeta(key: string): Promise<string | null> {
+    if (WORKSPACE_META_KEYS.has(key)) {
+      const row = this.db.getFirstSync<{ value: string }>(
+        "SELECT value FROM workspace_meta WHERE workspace_id = ? AND key = ?",
+        this.workspaceId(),
+        key,
+      );
+      return row?.value ?? null;
+    }
     const row = this.db.getFirstSync<{ value: string }>(
       "SELECT value FROM meta WHERE key = ?",
       key,
@@ -314,6 +370,16 @@ export class SQLiteStore implements Store {
   }
 
   async setMeta(key: string, value: string): Promise<void> {
+    if (WORKSPACE_META_KEYS.has(key)) {
+      this.db.runSync(
+        `INSERT OR REPLACE INTO workspace_meta (workspace_id, key, value)
+         VALUES (?, ?, ?)`,
+        this.workspaceId(),
+        key,
+        value,
+      );
+      return;
+    }
     this.db.runSync(
       "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
       key,

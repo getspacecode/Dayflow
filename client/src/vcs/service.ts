@@ -1,7 +1,7 @@
 import * as Device from "expo-device";
 import "@/vcs/entities";
 import { clearSession, getToken, saveSession } from "@/api/auth";
-import { getGuestProfile } from "@/local/db";
+import { getGuestProfile, initializeActiveWorkspace } from "@/local/db";
 import {
   acceptCloudInvite,
   cloudDeleteAccount,
@@ -142,12 +142,14 @@ export async function signOutCloud() {
   await cloudLogout();
   await clearSession();
   await storeCloudUser(null);
+  await bindWorkspace(null);
 }
 
 export async function deleteCloudUserAccount(password: string) {
   await cloudDeleteAccount(password);
   await clearSession();
   await storeCloudUser(null);
+  await bindWorkspace(null);
 }
 
 export async function registerThisDevice() {
@@ -173,7 +175,7 @@ export async function renameWorkspace(workspaceId: string, name: string) {
 export async function removeWorkspace(workspaceId: string) {
   await deleteCloudWorkspace(workspaceId);
   const bound = await store.getMeta("workspace_id");
-  if (bound === workspaceId) await store.setMeta("workspace_id", "");
+  if (bound === workspaceId) await bindWorkspace(null);
 }
 
 export async function inviteWorkspaceMember(
@@ -205,15 +207,16 @@ export async function getBoundWorkspaceId(): Promise<string | null> {
   return value || null;
 }
 
-export async function bindWorkspace(workspaceId: string | null) {
-  const previous = await store.getMeta("workspace_id");
-  if ((previous ?? null) === workspaceId) return;
-  await store.setMeta("workspace_id", workspaceId ?? "");
-  const refs = await store.listRefs();
-  for (const ref of refs) {
-    await store.setRef({ ...ref, remoteCommitId: null });
+export async function bindWorkspace(
+  workspaceId: string | null,
+  options: { seed?: boolean } = {},
+) {
+  const previous = (await store.getMeta("workspace_id")) || null;
+  if (previous !== workspaceId) {
+    await store.setMeta("workspace_id", workspaceId ?? "");
+    pendingMerge = null;
   }
-  pendingMerge = null;
+  initializeActiveWorkspace(Boolean(options.seed));
 }
 
 async function localAuthorId() {
