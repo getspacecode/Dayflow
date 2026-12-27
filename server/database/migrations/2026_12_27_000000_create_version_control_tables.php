@@ -30,7 +30,11 @@ return new class extends Migration
             'projects',
             'areas',
         ] as $table) {
-            Schema::dropIfExists($table);
+            if (DB::getDriverName() === 'pgsql') {
+                DB::statement('DROP TABLE IF EXISTS "'.$table.'" CASCADE');
+            } else {
+                Schema::dropIfExists($table);
+            }
         }
         Schema::enableForeignKeyConstraints();
 
