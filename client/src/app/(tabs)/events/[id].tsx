@@ -22,6 +22,7 @@ import {
 import type { LucideIcon } from "lucide-react-native";
 
 import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
+import VcsItemMenuItem from "@/components/vcs/VcsItemMenuItem";
 import { DeleteEventDocument, Event, EventQuery } from "@/api/event";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { getColor, PROJECT_PALETTE, withOpacity } from "@/data/colors";
@@ -161,6 +162,7 @@ export default function EventDetail() {
             enabled: Boolean(event),
             children: (
               <Group>
+                {event ? <VcsItemMenuItem entityId={event.id} type="events" /> : null}
                 <Pressable
                   onPress={confirmDelete}
                   disabled={deleting}

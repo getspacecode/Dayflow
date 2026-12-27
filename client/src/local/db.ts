@@ -1,4 +1,6 @@
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
+import { ulid } from "@/vcs/core/engine";
+import { contentHash } from "@/vcs/core/entity";
 
 export type LocalEntity =
   | "areas"
@@ -17,24 +19,6 @@ export type LocalEntity =
   | "finance_bills"
   | "notifications";
 
-export const SYNC_ENTITIES: LocalEntity[] = [
-  "areas",
-  "projects",
-  "tags",
-  "tasks",
-  "events",
-  "reminders",
-  "habits",
-  "goals",
-  "notes",
-  "finance_accounts",
-  "finance_categories",
-  "finance_transactions",
-  "finance_budgets",
-  "finance_bills",
-  "notifications",
-];
-
 export type LocalRecord = Record<string, any> & {
   id: string;
   createdAt: string;
@@ -43,96 +27,209 @@ export type LocalRecord = Record<string, any> & {
 };
 
 type Row = {
+  id: string;
+  type: string;
+  data: string;
+  deleted: number;
+  base_version: string | null;
+  hash: string;
+  updated_at: number;
+};
+
+type LegacyRow = {
   entity: string;
   id: string;
   data: string;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
-  dirty: number;
 };
 
 let database: SQLiteDatabase | null = null;
 let initialized = false;
 
 export function newId(): string {
-  const bytes = new Uint8Array(16);
-  for (let index = 0; index < bytes.length; index++) {
-    bytes[index] = Math.floor(Math.random() * 256);
-  }
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"));
-  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex
-    .slice(6, 8)
-    .join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
+  return ulid();
 }
 
 export function nowIso(): string {
   return new Date().toISOString();
 }
 
-function getDb() {
-  if (!database) {
-    database = openDatabaseSync("dayflow-local.db");
-  }
+export function getDatabase() {
+  initLocalDb();
+  return database!;
+}
+
+function openDb() {
+  if (!database) database = openDatabaseSync("dayflow-local.db");
   return database;
+}
+
+function tableExists(db: SQLiteDatabase, name: string) {
+  const row = db.getFirstSync<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+    name,
+  );
+  return Boolean(row);
+}
+
+function remapValue(value: any, map: Map<string, string>): any {
+  if (typeof value === "string") return map.get(value) ?? value;
+  if (Array.isArray(value)) return value.map((item) => remapValue(item, map));
+  if (value && typeof value === "object") {
+    const out: Record<string, any> = {};
+    for (const [key, item] of Object.entries(value)) {
+      out[key] = remapValue(item, map);
+    }
+    return out;
+  }
+  return value;
+}
+
+function migrateLegacyRecords(db: SQLiteDatabase) {
+  if (!tableExists(db, "records")) return;
+  const already = db.getFirstSync<{ value: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    "schema_v2_migrated",
+  );
+  if (already?.value === "1") return;
+
+  const rows = db.getAllSync<LegacyRow>("SELECT * FROM records ORDER BY entity, created_at");
+  const idMap = new Map<string, string>();
+  for (const row of rows) {
+    idMap.set(row.id, ulid());
+  }
+
+  db.withTransactionSync(() => {
+    for (const row of rows) {
+      const newIdValue = idMap.get(row.id)!;
+      let parsed: Record<string, any> = {};
+      try {
+        parsed = JSON.parse(row.data) ?? {};
+      } catch {
+        parsed = {};
+      }
+      const remapped = remapValue(parsed, idMap) as Record<string, any>;
+      const full = {
+        ...remapped,
+        id: newIdValue,
+        createdAt: row.created_at || row.updated_at,
+        updatedAt: row.updated_at || row.created_at,
+        deletedAt: row.deleted_at ?? null,
+      };
+      const raw = JSON.stringify(full);
+      db.runSync(
+        `INSERT OR REPLACE INTO entities
+          (id, type, data, deleted, base_version, hash, updated_at)
+          VALUES (?, ?, ?, ?, NULL, ?, ?)`,
+        newIdValue,
+        row.entity,
+        raw,
+        row.deleted_at ? 1 : 0,
+        contentHash(full),
+        Date.parse(full.updatedAt) || Date.now(),
+      );
+    }
+    db.execSync("DROP TABLE records");
+    db.runSync(
+      "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
+      "schema_v2_migrated",
+      "1",
+    );
+  });
 }
 
 export function initLocalDb() {
   if (initialized) return;
-  const db = getDb();
+  const db = openDb();
   db.execSync(`
     PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS records (
-      entity TEXT NOT NULL,
-      id TEXT NOT NULL,
-      data TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      deleted_at TEXT,
-      dirty INTEGER NOT NULL DEFAULT 1,
-      PRIMARY KEY (entity, id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_records_entity_updated
-      ON records (entity, updated_at);
     CREATE TABLE IF NOT EXISTS meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS entities (
+      id TEXT PRIMARY KEY,
+      type TEXT NOT NULL,
+      data TEXT NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0,
+      base_version TEXT,
+      hash TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_entities_type_deleted ON entities (type, deleted);
+    CREATE INDEX IF NOT EXISTS idx_entities_updated ON entities (updated_at);
+    CREATE TABLE IF NOT EXISTS versions (
+      id TEXT PRIMARY KEY,
+      entity_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      parent_id TEXT,
+      parent2_id TEXT,
+      commit_id TEXT NOT NULL,
+      data TEXT NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0,
+      schema_v INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_versions_entity ON versions (entity_id);
+    CREATE INDEX IF NOT EXISTS idx_versions_commit ON versions (commit_id);
+    CREATE TABLE IF NOT EXISTS commits (
+      id TEXT PRIMARY KEY,
+      parent_id TEXT,
+      parent2_id TEXT,
+      branch TEXT NOT NULL,
+      message TEXT NOT NULL,
+      author_id TEXT NOT NULL,
+      device_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      partial INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS refs (
+      name TEXT PRIMARY KEY,
+      commit_id TEXT,
+      remote_commit_id TEXT
+    );
+    CREATE TABLE IF NOT EXISTS branch_state (
+      branch TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      version_id TEXT NOT NULL,
+      PRIMARY KEY (branch, entity_id)
+    );
   `);
+  migrateLegacyRecords(db);
+  db.runSync(
+    "INSERT OR IGNORE INTO meta (key, value) VALUES ('current_branch', 'main')",
+  );
+  db.runSync(
+    "INSERT OR IGNORE INTO meta (key, value) VALUES ('device_id', ?)",
+    ulid(),
+  );
+  db.runSync(
+    "INSERT OR IGNORE INTO refs (name, commit_id, remote_commit_id) VALUES ('main', NULL, NULL)",
+  );
   initialized = true;
   seedGuestData();
 }
 
-function rowToRecord(row: Row): LocalRecord {
+function parseRow(row: Row): LocalRecord {
   let data: Record<string, any> = {};
   try {
-    data = JSON.parse(row.data);
+    data = JSON.parse(row.data) ?? {};
   } catch {
     data = {};
   }
   return {
     ...data,
     id: row.id,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    deletedAt: row.deleted_at,
+    createdAt: data.createdAt || new Date(row.updated_at).toISOString(),
+    updatedAt: data.updatedAt || new Date(row.updated_at).toISOString(),
+    deletedAt: data.deletedAt ?? null,
   };
-}
-
-function toData(record: Record<string, any>) {
-  const { id, createdAt, updatedAt, deletedAt, ...rest } = record;
-  void id;
-  void createdAt;
-  void updatedAt;
-  void deletedAt;
-  return JSON.stringify(rest);
 }
 
 export function getMeta(key: string): string | null {
   initLocalDb();
-  const row = getDb().getFirstSync<{ value: string }>(
+  const row = getDatabase().getFirstSync<{ value: string }>(
     "SELECT value FROM meta WHERE key = ?",
     key,
   );
@@ -141,34 +238,29 @@ export function getMeta(key: string): string | null {
 
 export function setMeta(key: string, value: string) {
   initLocalDb();
-  getDb().runSync(
+  getDatabase().runSync(
     "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
     key,
     value,
   );
 }
 
-export function listRecords(
-  entity: LocalEntity,
-  options: { includeDeleted?: boolean } = {},
-): LocalRecord[] {
+export function listRecords(entity: LocalEntity): LocalRecord[] {
   initLocalDb();
-  const rows = getDb().getAllSync<Row>(
-    options.includeDeleted
-      ? "SELECT * FROM records WHERE entity = ? ORDER BY updated_at DESC"
-      : "SELECT * FROM records WHERE entity = ? AND deleted_at IS NULL ORDER BY updated_at DESC",
+  const rows = getDatabase().getAllSync<Row>(
+    "SELECT * FROM entities WHERE type = ? AND deleted = 0 ORDER BY updated_at DESC",
     entity,
   );
-  return rows.map(rowToRecord);
+  return rows.map(parseRow);
 }
 
 export function listDeletedRecords(entity: LocalEntity): LocalRecord[] {
   initLocalDb();
-  const rows = getDb().getAllSync<Row>(
-    "SELECT * FROM records WHERE entity = ? AND deleted_at IS NOT NULL ORDER BY updated_at DESC",
+  const rows = getDatabase().getAllSync<Row>(
+    "SELECT * FROM entities WHERE type = ? AND deleted = 1 ORDER BY updated_at DESC",
     entity,
   );
-  return rows.map(rowToRecord);
+  return rows.map(parseRow);
 }
 
 export function findRecord(
@@ -178,42 +270,68 @@ export function findRecord(
 ): LocalRecord | null {
   if (!id) return null;
   initLocalDb();
-  const row = getDb().getFirstSync<Row>(
-    "SELECT * FROM records WHERE entity = ? AND id = ?",
+  const row = getDatabase().getFirstSync<Row>(
+    "SELECT * FROM entities WHERE type = ? AND id = ?",
     entity,
     id,
   );
   if (!row) return null;
-  const record = rowToRecord(row);
-  if (!options.includeDeleted && record.deletedAt) return null;
+  const record = parseRow(row);
+  if (!options.includeDeleted && row.deleted) return null;
   return record;
 }
 
 export function putRecord(
   entity: LocalEntity,
   record: Record<string, any>,
-  options: { dirty?: boolean } = {},
+  options: { baseVersion?: string | null } = {},
 ) {
   initLocalDb();
+  const db = getDatabase();
   const timestamp = nowIso();
+  const id = record.id || newId();
+  const existing = db.getFirstSync<Row>(
+    "SELECT * FROM entities WHERE id = ?",
+    id,
+  );
+  let existingCreatedAt: string | undefined;
+  try {
+    existingCreatedAt = existing ? JSON.parse(existing.data).createdAt : undefined;
+  } catch {
+    existingCreatedAt = undefined;
+  }
+  const createdAt = record.createdAt || existingCreatedAt || timestamp;
+  const updatedAt = record.updatedAt || timestamp;
+  const deletedAt = record.deletedAt ?? null;
   const full: LocalRecord = {
     ...record,
-    id: record.id || newId(),
-    createdAt: record.createdAt || timestamp,
-    updatedAt: record.updatedAt || timestamp,
-    deletedAt: record.deletedAt ?? null,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
   };
-  getDb().runSync(
-    `INSERT OR REPLACE INTO records
-      (entity, id, data, created_at, updated_at, deleted_at, dirty)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  const raw = JSON.stringify(full);
+  const baseVersion =
+    options.baseVersion !== undefined
+      ? options.baseVersion
+      : existing?.base_version ?? null;
+  db.runSync(
+    `INSERT INTO entities (id, type, data, deleted, base_version, hash, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        type = excluded.type,
+        data = excluded.data,
+        deleted = excluded.deleted,
+        base_version = excluded.base_version,
+        hash = excluded.hash,
+        updated_at = excluded.updated_at`,
+    id,
     entity,
-    full.id,
-    toData(full),
-    full.createdAt,
-    full.updatedAt,
-    full.deletedAt,
-    options.dirty === false ? 0 : 1,
+    raw,
+    deletedAt ? 1 : 0,
+    baseVersion,
+    contentHash(full),
+    Date.parse(updatedAt) || Date.now(),
   );
   return full;
 }
@@ -256,75 +374,6 @@ export function softDeleteRecord(entity: LocalEntity, id: string) {
     deletedAt: timestamp,
   });
   return true;
-}
-
-export function upsertServerRecord(entity: LocalEntity, record: Record<string, any>) {
-  const existing = findRecord(entity, record.id, { includeDeleted: true });
-  if (existing && existing.updatedAt > (record.updatedAt || "")) {
-    if (existing.deletedAt) {
-      putRecord(entity, existing, { dirty: false });
-    } else {
-      getDb().runSync(
-        "UPDATE records SET dirty = 0 WHERE entity = ? AND id = ?",
-        entity,
-        existing.id,
-      );
-    }
-    return;
-  }
-  putRecord(
-    entity,
-    {
-      ...record,
-      createdAt: record.createdAt || existing?.createdAt || nowIso(),
-      updatedAt: record.updatedAt || nowIso(),
-      deletedAt: record.deletedAt ?? null,
-    },
-    { dirty: false },
-  );
-}
-
-export function exportLocalChanges() {
-  const result: Record<string, LocalRecord[]> = {};
-  for (const entity of SYNC_ENTITIES) {
-    const active = listRecords(entity);
-    const deleted = listDeletedRecords(entity);
-    const records = [...active, ...deleted];
-    if (records.length) result[entity] = records;
-  }
-  return result;
-}
-
-export function exportDirtyLocalChanges() {
-  initLocalDb();
-  const result: Record<string, LocalRecord[]> = {};
-  for (const entity of SYNC_ENTITIES) {
-    const rows = getDb().getAllSync<Row>(
-      "SELECT * FROM records WHERE entity = ? AND dirty = 1 ORDER BY updated_at ASC",
-      entity,
-    );
-    const records = rows.map(rowToRecord);
-    if (records.length) result[entity] = records;
-  }
-  return result;
-}
-
-export function clearLocalRecords() {
-  initLocalDb();
-  getDb().runSync("DELETE FROM records");
-}
-
-export function markAllClean() {
-  initLocalDb();
-  getDb().runSync("UPDATE records SET dirty = 0");
-}
-
-export function dirtyCount() {
-  initLocalDb();
-  const row = getDb().getFirstSync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM records WHERE dirty = 1",
-  );
-  return row?.count ?? 0;
 }
 
 export const DEFAULT_GUEST_PROFILE = {

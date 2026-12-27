@@ -37,6 +37,7 @@ import {
 } from "@/api/reminder";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor } from "@/data/colors";
+import { ensureNotificationPermission } from "@/data/notifications";
 import { isSameMinute, remindAtFromParts } from "@/utils/reminders";
 
 type Form = {
@@ -154,6 +155,7 @@ export default function AddReminder() {
       }
     }
 
+    await ensureNotificationPermission();
     router.back();
   };
 

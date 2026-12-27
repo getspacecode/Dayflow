@@ -132,7 +132,8 @@ function MonthCalendar({ checked }: { checked: Set<string> }) {
                   />
                 ) : null}
                 <View
-                  className="w-8 h-8 rounded-pill items-center justify-center z-10"
+                  key={isChecked ? "checked" : "unchecked"}
+                  className="w-8 h-8 rounded-pill items-center justify-center overflow-hidden z-10"
                   style={{
                     backgroundColor: isChecked ? habitColor : "transparent",
                     borderWidth:
@@ -339,7 +340,8 @@ export default function HabitDetail() {
             <Animated.View entering={FadeInDown.duration(300)}>
               <View className="flex-row items-center gap-3">
                 <View
-                  className="w-7 h-7 rounded-pill items-center justify-center"
+                  key={doneToday ? "done" : "pending"}
+                  className="w-7 h-7 rounded-pill items-center justify-center overflow-hidden"
                   style={{
                     backgroundColor: doneToday ? habitColor : "transparent",
                     borderWidth: doneToday ? 0 : 4,

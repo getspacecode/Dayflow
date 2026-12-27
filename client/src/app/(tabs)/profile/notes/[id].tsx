@@ -14,6 +14,7 @@ import { Layers, Trash2 } from "lucide-react-native";
 
 import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
 import MarkdownNote from "@/components/notes/MarkdownNote";
+import VcsItemMenuItem from "@/components/vcs/VcsItemMenuItem";
 import {
   DeleteNoteDocument,
   Note,
@@ -121,6 +122,7 @@ export default function NoteDetail() {
             enabled: Boolean(note),
             children: (
               <Group>
+                {note ? <VcsItemMenuItem entityId={note.id} type="notes" /> : null}
                 <Pressable
                   onPress={confirmDelete}
                   disabled={deleting}

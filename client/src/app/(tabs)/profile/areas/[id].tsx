@@ -1,4 +1,13 @@
 import { Area as AreaInfo, AreaTask } from "@/api/area";
+import { EventsQuery, type Event } from "@/api/event";
+import { GoalsQuery, type Goal } from "@/api/goal";
+import { HabitsQuery, type Habit } from "@/api/habit";
+import { RemindersQuery, type Reminder } from "@/api/reminder";
+import { TasksQuery, type Task } from "@/api/task";
+import {
+  RelatedRow,
+  RelatedSection,
+} from "@/components/profile/RelatedSection";
 import ColorPicker from "@/components/selectors/ColorPicker";
 import Group from "@/components/ui/Group";
 import Header from "@/components/ui/Header";
@@ -12,11 +21,28 @@ import { toast } from "@/components/ui/Toast";
 import { getColor, withOpacity } from "@/data/colors";
 import { projectIcons } from "@/data/icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, FileText, Folder, Trash2 } from "lucide-react-native";
-import { useState } from "react";
+import {
+  Bell,
+  CalendarClock,
+  Check,
+  FileText,
+  Folder,
+  Repeat,
+  Target,
+  Trash2,
+} from "lucide-react-native";
+import { useCallback, useState } from "react";
 import { gql, useMutation, useQuery } from "urql";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
+import { isLocalMode } from "@/local/mode";
+import { formatEventDayLabel, formatEventTime } from "@/utils/events";
+import {
+  formatGoalListDeadline,
+  goalProgressLabel,
+} from "@/utils/goals";
+import { frequencyLabel } from "@/utils/habits";
 import { formatEditedLabel, notePreview } from "@/utils/markdown";
+import { reminderSubtitle } from "@/utils/reminders";
 import {
   ActivityIndicator,
   Pressable,
@@ -122,6 +148,8 @@ function AreaTaskRow({ task, color }: { task: AreaTask; color: string }) {
 export default function Area() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useColorScheme();
+  const isDark = theme === "dark";
+  const offline = isLocalMode();
   const [{ data, error, fetching }, reexecute] = useQuery<
     AreaData,
     AreaVars
@@ -130,7 +158,51 @@ export default function Area() {
     variables: { id },
     requestPolicy: "network-only",
   });
-  useFocusRefresh(reexecute);
+  const [{ data: tasksData }, reexecuteTasks] = useQuery<{ tasks: Task[] }>({
+    query: TasksQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const [{ data: eventsData }, reexecuteEvents] = useQuery<{ events: Event[] }>({
+    query: EventsQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const [{ data: remindersData }, reexecuteReminders] = useQuery<{
+    reminders: Reminder[];
+  }>({
+    query: RemindersQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const [{ data: habitsData }, reexecuteHabits] = useQuery<{ habits: Habit[] }>({
+    query: HabitsQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const [{ data: goalsData }, reexecuteGoals] = useQuery<{ goals: Goal[] }>({
+    query: GoalsQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const refresh = useCallback(() => {
+    reexecute({ requestPolicy: "network-only" });
+    if (!offline) return;
+    reexecuteTasks({ requestPolicy: "network-only" });
+    reexecuteEvents({ requestPolicy: "network-only" });
+    reexecuteReminders({ requestPolicy: "network-only" });
+    reexecuteHabits({ requestPolicy: "network-only" });
+    reexecuteGoals({ requestPolicy: "network-only" });
+  }, [
+    offline,
+    reexecute,
+    reexecuteEvents,
+    reexecuteGoals,
+    reexecuteHabits,
+    reexecuteReminders,
+    reexecuteTasks,
+  ]);
+  useFocusRefresh(refresh);
   const [{ fetching: updating }, updateArea] = useMutation<
     UpdateAreaData,
     UpdateAreaVars
@@ -153,7 +225,47 @@ export default function Area() {
   const area = data?.area;
   const Icon = projectIcons.find((i) => i.id === area?.icon)?.icon ?? Folder;
   const projects = area?.projects ?? [];
-  const tasks = area?.unprojectedTasks ?? [];
+  const projectIds = new Set(projects.map((project) => project.id));
+  const belongsToArea = (item: {
+    areaId?: string | null;
+    projectId?: string | null;
+  }) =>
+    item.areaId === id ||
+    Boolean(item.projectId && projectIds.has(item.projectId));
+  const tasks: AreaTask[] = offline
+    ? (tasksData?.tasks ?? [])
+        .filter(belongsToArea)
+        .map((task) => ({
+          id: task.id ?? "",
+          title: task.title,
+          dueAt: task.dueAt ? String(task.dueAt) : null,
+          completed: Boolean(task.completed),
+        }))
+    : (area?.unprojectedTasks ?? []);
+  const areaEvents = offline
+    ? (eventsData?.events ?? [])
+        .filter(belongsToArea)
+        .sort((a, b) =>
+          `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`),
+        )
+    : [];
+  const areaReminders = offline
+    ? (remindersData?.reminders ?? [])
+        .filter(
+          (reminder) =>
+            reminder.projectId != null && projectIds.has(reminder.projectId),
+        )
+        .sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return a.remindAt.localeCompare(b.remindAt);
+        })
+    : [];
+  const areaHabits = offline
+    ? (habitsData?.habits ?? []).filter((habit) => habit.areaId === id)
+    : [];
+  const areaGoals = offline
+    ? (goalsData?.goals ?? []).filter(belongsToArea)
+    : [];
   const areaNotes = area?.notes ?? [];
   const openItems = area?.openItemsCount ?? 0;
   const projectsCount = area?.projectsCount ?? projects.length;
@@ -342,7 +454,7 @@ export default function Area() {
               >
                 <View className="flex-row items-center justify-between mb-3">
                   <Text weight="semibold" className="text-h2">
-                    Not in a project
+                    {offline ? "Tasks" : "Not in a project"}
                   </Text>
                   <Text
                     weight="semibold"
@@ -364,9 +476,105 @@ export default function Area() {
               </Animated.View>
             )}
 
+            {offline && areaEvents.length > 0 ? (
+              <RelatedSection
+                title="Events"
+                count={areaEvents.length}
+                delay={300}
+              >
+                {areaEvents.map((event, index) => (
+                  <RelatedRow
+                    key={event.id}
+                    icon={CalendarClock}
+                    color={getColor("event", isDark)}
+                    title={event.title}
+                    subtitle={`${formatEventDayLabel(event.date)} · ${formatEventTime(event)}`}
+                    onPress={() =>
+                      router.push(`/(tabs)/events/${event.id}` as any)
+                    }
+                    isLast={index === areaEvents.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
+
+            {offline && areaReminders.length > 0 ? (
+              <RelatedSection
+                title="Reminders"
+                count={areaReminders.length}
+                delay={340}
+              >
+                {areaReminders.map((reminder, index) => (
+                  <RelatedRow
+                    key={reminder.id}
+                    icon={Bell}
+                    color={getColor("reminder", isDark)}
+                    title={reminder.title}
+                    subtitle={
+                      reminder.completed
+                        ? "Completed"
+                        : reminderSubtitle(reminder)
+                    }
+                    onPress={() =>
+                      router.push(
+                        `/(tabs)/profile/reminders/${reminder.id}` as any,
+                      )
+                    }
+                    isLast={index === areaReminders.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
+
+            {offline && areaHabits.length > 0 ? (
+              <RelatedSection
+                title="Habits"
+                count={areaHabits.length}
+                delay={380}
+              >
+                {areaHabits.map((habit, index) => (
+                  <RelatedRow
+                    key={habit.id}
+                    icon={Repeat}
+                    color={getColor("habit", isDark)}
+                    title={habit.title}
+                    subtitle={frequencyLabel(habit.frequency)}
+                    onPress={() =>
+                      router.push(
+                        `/(tabs)/profile/habits/${habit.id}` as any,
+                      )
+                    }
+                    isLast={index === areaHabits.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
+
+            {offline && areaGoals.length > 0 ? (
+              <RelatedSection
+                title="Goals"
+                count={areaGoals.length}
+                delay={420}
+              >
+                {areaGoals.map((goal, index) => (
+                  <RelatedRow
+                    key={goal.id}
+                    icon={Target}
+                    color={getColor("goal", isDark)}
+                    title={goal.title}
+                    subtitle={`${goalProgressLabel(goal)} · ${formatGoalListDeadline(goal.deadline)}`}
+                    onPress={() =>
+                      router.push(`/(tabs)/profile/goals/${goal.id}` as any)
+                    }
+                    isLast={index === areaGoals.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
+
             {areaNotes.length > 0 && (
               <Animated.View
-                entering={FadeInDown.delay(300).duration(400)}
+                entering={FadeInDown.delay(460).duration(400)}
                 className="mt-8"
               >
                 <View className="flex-row items-center justify-between mb-3">

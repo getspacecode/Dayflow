@@ -26,18 +26,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { ModalHeader, toast } from "@/components";
-import {
-  SetTaskNotificationDocument,
-  SetTaskNotificationData,
-  SetTaskNotificationVars,
-  Task,
-  TasksQuery,
-  UpdateTaskDocument,
-} from "@/api/task";
-import {
-  cancelTaskNotification,
-  scheduleTaskNotification,
-} from "@/data/tasksNotifications";
+import { Task, TasksQuery, UpdateTaskDocument } from "@/api/task";
+import { ensureNotificationPermission } from "@/data/notifications";
 
 const CreateTaskDoc = gql`
   mutation CreateTask(
@@ -115,7 +105,7 @@ function createDefaultForm(): Form {
     project: null,
     area: null,
     priority: 0,
-    reminder: null,
+    reminder: 0,
     repeat: "never",
   };
 }
@@ -154,11 +144,6 @@ function TaskFormScreen({ task }: { task?: Task }) {
     { updateTask: Task },
     TaskMutationVars & { id: string }
   >(UpdateTaskDocument);
-  const [, setTaskNotification] = useMutation<
-    SetTaskNotificationData,
-    SetTaskNotificationVars
-  >(SetTaskNotificationDocument);
-
   const handleDateChip = (id: string) => {
     setSelectedChip(id);
     if (id === "today" || id === "tomorrow" || id === "next-week") {
@@ -196,42 +181,21 @@ function TaskFormScreen({ task }: { task?: Task }) {
       tags: data.tags,
     };
 
-    let savedTask: { id?: string; completed?: boolean } | null = null;
     if (isEditing && task?.id) {
       const result = await updateTask({ ...variables, id: task.id });
       if (result.error || !result.data?.updateTask) {
         setLocalError(result.error?.message ?? "Could not update task.");
         return;
       }
-      savedTask = result.data.updateTask;
-      await cancelTaskNotification(task.notificationId);
     } else {
       const result = await createTask(variables);
       if (result.error || !result.data?.createTask) {
         setLocalError(result.error?.message ?? "Could not create task.");
         return;
       }
-      savedTask = result.data.createTask;
     }
 
-    if (savedTask?.id) {
-      const notificationId = await scheduleTaskNotification({
-        id: savedTask.id,
-        title: data.title.trim(),
-        dueAt: data.date,
-        completed: savedTask.completed ?? false,
-        notificationId: null,
-      });
-      if (isEditing) {
-        await setTaskNotification({
-          id: savedTask.id,
-          notificationId: notificationId ?? null,
-        });
-      } else if (notificationId) {
-        await setTaskNotification({ id: savedTask.id, notificationId });
-      }
-    }
-
+    await ensureNotificationPermission();
     toast(isEditing ? "Task updated" : "Task created");
     router.back();
   };

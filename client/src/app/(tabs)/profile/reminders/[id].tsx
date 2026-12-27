@@ -18,6 +18,7 @@ import {
 } from "lucide-react-native";
 
 import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
+import VcsItemMenuItem from "@/components/vcs/VcsItemMenuItem";
 import {
   CompleteReminderDocument,
   DeleteReminderDocument,
@@ -260,6 +261,7 @@ export default function ReminderDetail() {
             enabled: Boolean(reminder),
             children: (
               <Group>
+                {reminder ? <VcsItemMenuItem entityId={reminder.id} type="reminders" /> : null}
                 <Pressable
                   onPress={confirmDelete}
                   disabled={deleting}

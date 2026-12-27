@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -46,58 +45,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
     ];
-    public function areas(): HasMany
-    {
-        return $this->hasMany(Area::class, 'user_id');
-    }
-    public function projects(): HasMany
-    {
-        return $this->hasMany(Project::class);
-    }
-    public function tags(): HasMany
-    {
-        return $this->hasMany(Tag::class);
-    }
-    public function tasks(): HasMany
-    {
-        return $this->hasMany(Task::class);
-    }
-    public function events(): HasMany
-    {
-        return $this->hasMany(Event::class);
-    }
-    public function goals(): HasMany
-    {
-        return $this->hasMany(Goal::class);
-    }
-    public function notes(): HasMany
-    {
-        return $this->hasMany(Note::class);
-    }
-    public function financeAccounts(): HasMany
-    {
-        return $this->hasMany(FinanceAccount::class);
-    }
-    public function financeCategories(): HasMany
-    {
-        return $this->hasMany(FinanceCategory::class);
-    }
-    public function financeTransactions(): HasMany
-    {
-        return $this->hasMany(FinanceTransaction::class);
-    }
-    public function financeBudgets(): HasMany
-    {
-        return $this->hasMany(FinanceBudget::class);
-    }
-    public function financeBills(): HasMany
-    {
-        return $this->hasMany(FinanceBill::class);
-    }
-    public function notifications(): HasMany
-    {
-        return $this->hasMany(Notification::class);
-    }
     protected function casts(): array
     {
         return [

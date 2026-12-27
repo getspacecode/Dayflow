@@ -34,6 +34,7 @@ import {
 } from "@/api/habit";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor } from "@/data/colors";
+import { ensureNotificationPermission } from "@/data/notifications";
 import {
   WEEKDAYS,
   dateToTimeString,
@@ -161,6 +162,7 @@ export default function AddHabit() {
       }
     }
 
+    await ensureNotificationPermission();
     router.back();
   };
 
@@ -312,10 +314,10 @@ export default function AddHabit() {
                 const selected = data.targetDays.includes(day.index);
                 return (
                   <Pressable
-                    key={day.index}
+                    key={`${day.index}-${selected ? "on" : "off"}`}
                     accessibilityLabel={day.label}
                     onPress={() => toggleDay(day.index)}
-                    className="w-10 h-10 rounded-pill items-center justify-center active:opacity-70"
+                    className="w-10 h-10 rounded-pill items-center justify-center overflow-hidden active:opacity-70"
                     style={{
                       backgroundColor: selected ? habitColor : "transparent",
                       borderWidth: selected ? 0 : 1,

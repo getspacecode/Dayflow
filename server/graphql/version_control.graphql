@@ -1,0 +1,135 @@
+scalar JSON @scalar(class: "App\\GraphQL\\Scalars\\JSON")
+
+type Workspace {
+  id: ID!
+  name: String!
+  ownerId: ID!
+  role: String!
+  createdAt: String!
+  members: [WorkspaceMember!]!
+  refs: [CloudRef!]!
+  storageBytes: Int!
+  entityCount: Int!
+}
+
+type WorkspaceMember {
+  userId: ID!
+  name: String!
+  email: String!
+  role: String!
+  joinedAt: String!
+}
+
+type WorkspaceInvite {
+  id: ID!
+  code: String!
+  email: String!
+  role: String!
+  expiresAt: String!
+}
+
+type CloudRef {
+  name: String!
+  commitId: String
+}
+
+type CloudDevice {
+  id: ID!
+  name: String!
+  lastSeenAt: String
+}
+
+type EntityHead {
+  entityId: ID!
+  versionId: ID!
+}
+
+type CloudCommit {
+  id: ID!
+  parentId: ID
+  parent2Id: ID
+  branch: String!
+  message: String!
+  authorId: ID!
+  authorName: String!
+  deviceId: String!
+  createdAt: Float!
+  partial: Boolean!
+}
+
+type CloudVersion {
+  id: ID!
+  entityId: ID!
+  type: String!
+  parentId: ID
+  parent2Id: ID
+  commitId: ID!
+  data: JSON!
+  deleted: Boolean!
+  schemaV: Int!
+}
+
+type PushResult {
+  ok: Boolean!
+  reason: String
+  head: ID
+  acceptedCommits: Int!
+  acceptedVersions: Int!
+}
+
+type PullResult {
+  head: ID
+  refs: [CloudRef!]!
+  commits: [CloudCommit!]!
+  versions: [CloudVersion!]!
+  entityHeads: [EntityHead!]!
+}
+
+input CommitInput {
+  id: ID!
+  parentId: ID
+  parent2Id: ID
+  branch: String!
+  message: String!
+  authorId: ID!
+  deviceId: String!
+  createdAt: Float!
+  partial: Boolean
+}
+
+input VersionInput {
+  id: ID!
+  entityId: ID!
+  type: String!
+  parentId: ID
+  parent2Id: ID
+  commitId: ID!
+  data: JSON!
+  deleted: Boolean!
+  schemaV: Int!
+}
+
+extend type Query {
+  workspaces: [Workspace!]! @guard @field(resolver: "App\\GraphQL\\Queries\\VersionControl@workspaces")
+  workspace(id: ID!): Workspace @guard @field(resolver: "App\\GraphQL\\Queries\\VersionControl@workspace")
+  pull(workspaceId: ID!, branch: String!, have: [ID!]!): PullResult! @guard @field(resolver: "App\\GraphQL\\Queries\\VersionControl@pull")
+  cloudDevices: [CloudDevice!]! @guard @field(resolver: "App\\GraphQL\\Queries\\VersionControl@cloudDevices")
+}
+
+extend type Mutation {
+  createWorkspace(name: String!): Workspace! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@createWorkspace")
+  renameWorkspace(workspaceId: ID!, name: String!): Workspace! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@renameWorkspace")
+  deleteWorkspace(workspaceId: ID!): Boolean! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@deleteWorkspace")
+  inviteWorkspaceMember(workspaceId: ID!, email: String!, role: String! = "editor"): WorkspaceInvite! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@inviteWorkspaceMember")
+  acceptWorkspaceInvite(code: String!): Workspace! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@acceptWorkspaceInvite")
+  updateWorkspaceMemberRole(workspaceId: ID!, userId: ID!, role: String!): WorkspaceMember! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@updateWorkspaceMemberRole")
+  removeWorkspaceMember(workspaceId: ID!, userId: ID!): Boolean! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@removeWorkspaceMember")
+  registerDevice(deviceId: String!, name: String!): CloudDevice! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@registerDevice")
+  push(
+    workspaceId: ID!
+    branch: String!
+    expectedHead: ID
+    commits: [CommitInput!]!
+    versions: [VersionInput!]!
+  ): PushResult! @guard @field(resolver: "App\\GraphQL\\Mutations\\VersionControl@push")
+}

@@ -211,7 +211,7 @@ function TodayHabitButton({
       style={{ width: 72, opacity: busy ? 0.5 : 1 }}
     >
       <View
-        className="items-center justify-center"
+        className="items-center justify-center overflow-hidden"
         style={{
           width: 64,
           height: 64,
@@ -221,7 +221,8 @@ function TodayHabitButton({
         }}
       >
         <View
-          className="items-center justify-center"
+          key={checked ? "checked" : "unchecked"}
+          className="items-center justify-center overflow-hidden"
           style={{
             width: 48,
             height: 48,

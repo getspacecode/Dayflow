@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import {
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -63,7 +63,13 @@ export default function AddNote() {
   const noteColor = getColor("note", isDark);
 
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const containerRef = useRef<ComponentRef<typeof View>>(null);
   const initialized = useRef(false);
+  const [keyboard, setKeyboard] = useState<{
+    screenY: number;
+    height: number;
+  } | null>(null);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [areaId, setAreaId] = useState<string | null>(null);
@@ -112,6 +118,48 @@ export default function AddNote() {
     setContent(existing.content ?? "");
     setAreaId(existing.areaId ?? null);
   }, [isEditing, existing]);
+
+  const updateKeyboardOverlap = useCallback(() => {
+    if (!keyboard || !containerRef.current) {
+      setKeyboardOverlap(0);
+      return;
+    }
+    containerRef.current.measureInWindow((_x, y, _width, height) => {
+      const keyboardTop =
+        keyboard.screenY > 0
+          ? keyboard.screenY
+          : keyboard.height > 0
+            ? height - keyboard.height
+            : y + height;
+      setKeyboardOverlap(
+        Math.max(0, Math.round(y + height - keyboardTop)),
+      );
+    });
+  }, [keyboard]);
+
+  useEffect(() => {
+    updateKeyboardOverlap();
+  }, [updateKeyboardOverlap]);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSubscription = Keyboard.addListener(showEvent, (event) => {
+      setKeyboard({
+        screenY: event.endCoordinates.screenY,
+        height: event.endCoordinates.height,
+      });
+    });
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      setKeyboard(null);
+    });
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const selectedArea =
     areas.find((area) => area.id === areaId) ??
@@ -288,10 +336,12 @@ export default function AddNote() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <View
+        ref={containerRef}
+        style={{ flex: 1, minHeight: 0 }}
+        onLayout={updateKeyboardOverlap}
       >
+        <View style={{ flex: 1, minHeight: 0, paddingBottom: keyboardOverlap }}>
         <ModalHeader
           title={isEditing ? "Edit note" : "New note"}
           onCancel={() => router.back()}
@@ -306,7 +356,7 @@ export default function AddNote() {
           </Text>
         ) : null}
 
-        <View className="flex-1 px-4 pt-2">
+        <View style={{ flex: 1, minHeight: 0 }} className="px-4 pt-2">
           <TextInput
             value={title}
             onChangeText={setTitle}
@@ -346,11 +396,15 @@ export default function AddNote() {
             placeholder="Start writing in markdown..."
             placeholderTextColor={secondary}
             textAlignVertical="top"
+            scrollEnabled
             className="flex-1 text-body text-text-primary mt-4"
             style={{
+              flex: 1,
+              minHeight: 0,
               fontFamily: "Inter_400Regular",
               includeFontPadding: false,
               paddingTop: 4,
+              paddingBottom: 24,
             }}
           />
         </View>
@@ -383,7 +437,8 @@ export default function AddNote() {
             ))}
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+        </View>
+      </View>
 
       <Popup
         visible={areaOpen}

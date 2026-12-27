@@ -24,7 +24,6 @@ import TaskRow from "@/components/tasks/TaskRow";
 import TaskFilterModal from "@/components/tasks/TaskFilterModal";
 import { TasksQuery, type Task } from "@/api/task";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
-import { useTaskNotificationSync } from "@/hooks/useTaskNotificationSync";
 import { getColor } from "@/data/colors";
 import {
   createDefaultTaskFilters,
@@ -77,7 +76,6 @@ export default function Tasks() {
   const colorScheme = useColorScheme();
 
   useFocusRefresh(reexecute);
-  useTaskNotificationSync(data?.tasks);
 
   const tasks = data?.tasks;
   const isLoading = fetching && !data;

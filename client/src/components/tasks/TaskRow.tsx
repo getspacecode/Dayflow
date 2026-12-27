@@ -14,19 +14,12 @@ import {
 import {
   CompleteTaskDocument,
   DeleteTaskDocument,
-  SetTaskNotificationDocument,
-  SetTaskNotificationData,
-  SetTaskNotificationVars,
   Task,
 } from "@/api/task";
 import Text from "@/components/ui/Text";
 import { toast } from "@/components/ui/Toast";
 import { palette } from "@/data/colors";
-import {
-  cancelTaskNotification,
-  scheduleTaskNotification,
-  snoozeTaskNotification,
-} from "@/data/tasksNotifications";
+import { snoozeTaskNotification } from "@/data/notifications";
 
 function formatDue(dueAt: string | Date, kind: "Time" | "DateTime") {
   const date = new Date(dueAt);
@@ -70,10 +63,6 @@ function TaskRow({
   const [{ fetching: deleting }, deleteTask] = useMutation(DeleteTaskDocument);
   const [{ fetching: completing }, completeTask] =
     useMutation(CompleteTaskDocument);
-  const [, setTaskNotification] = useMutation<
-    SetTaskNotificationData,
-    SetTaskNotificationVars
-  >(SetTaskNotificationDocument);
 
   const busy = deleting || completing;
   const flagColor =
@@ -96,20 +85,6 @@ function TaskRow({
       return;
     }
 
-    if (completed) {
-      await cancelTaskNotification(task.notificationId);
-      await setTaskNotification({ id, notificationId: null });
-    } else {
-      const notificationId = await scheduleTaskNotification({
-        ...task,
-        completed: false,
-        notificationId: null,
-      });
-      if (notificationId) {
-        await setTaskNotification({ id, notificationId });
-      }
-    }
-
     reexecute();
   };
 
@@ -123,7 +98,6 @@ function TaskRow({
       return;
     }
 
-    await cancelTaskNotification(task.notificationId);
     toast("Task deleted");
     reexecute();
   };
@@ -132,10 +106,12 @@ function TaskRow({
     const id = task.id;
     if (!id) return;
 
-    const notificationId = await snoozeTaskNotification(task, 60);
-    if (!notificationId) return;
+    const snoozed = await snoozeTaskNotification(task, 60);
+    if (!snoozed) {
+      toast("Enable notifications to snooze");
+      return;
+    }
 
-    await setTaskNotification({ id, notificationId });
     toast("Task snoozed for 1 hour");
     reexecute();
   };

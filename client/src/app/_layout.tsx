@@ -1,14 +1,7 @@
-import {
-  NativeStackNavigationOptions,
-  SplashScreen,
-  Stack,
-  useRouter,
-  useSegments,
-} from "expo-router";
-import { View, ActivityIndicator } from "react-native";
+import { NativeStackNavigationOptions, SplashScreen, Stack } from "expo-router";
+import { View } from "react-native";
 import { useColorScheme } from "nativewind";
 import "../../global.css";
-import { getColor } from "@/data/colors";
 import {
   useFonts,
   Inter_400Regular,
@@ -24,46 +17,19 @@ import { client } from "@/data/graphql";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ThemeProvider } from "@/context/ThemeContext";
 import AnimatedSplash from "@/components/AnimatedSplash";
+import NotificationManager from "@/components/NotificationManager";
 
 function RootNavigation() {
-  const { user, isGuest, isLoading } = useAuth();
-  const segments = useSegments();
-  const router = useRouter();
+  const { user, isGuest } = useAuth();
   const { colorScheme } = useColorScheme();
 
   const isDark = colorScheme === "dark";
-
-  const isAuthenticated = !isGuest && !!user?.email_verified_at;
-  const needsVerification = !!user && !isGuest && !user.email_verified_at;
-
-  useEffect(() => {
-    if (isLoading) return;
-
-    const inAuthGroup = segments[0] === "(auth)";
-
-    if (isAuthenticated && inAuthGroup) {
-      router.replace("/(tabs)");
-    } else if (needsVerification && !inAuthGroup) {
-      router.replace({
-        pathname: "/verify-email",
-        params: { email: user?.email ?? "" },
-      });
-    }
-  }, [user, isLoading, segments, isAuthenticated, needsVerification, router]);
-
-  if (isLoading) {
-    return (
-      <View className="flex-1 bg-bg justify-center items-center">
-        <ActivityIndicator size="large" color={getColor("accent", isDark)} />
-      </View>
-    );
-  }
   const modals: {
     name: string;
     options?: Partial<NativeStackNavigationOptions>;
   }[] = [
     { name: "(modals)/add-task", options: { sheetAllowedDetents: [1] } },
-    { name: "(modals)/add-event" },
+    { name: "(modals)/add-event", options: { sheetAllowedDetents: [1] } },
     { name: "(modals)/add-note", options: { sheetAllowedDetents: [1] } },
     {
       name: "(modals)/add-project",
@@ -102,10 +68,6 @@ function RootNavigation() {
         sheetAllowedDetents: [0.96],
         sheetExpandsWhenScrolledToEdge: false,
       },
-    },
-    {
-      name: "(modals)/delete-account",
-      options: { sheetAllowedDetents: [0.86] },
     },
     {
       name: "(modals)/edit-profile",
@@ -147,7 +109,6 @@ function RootNavigation() {
     <View className="flex-1">
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(auth)" />
         <Stack.Screen name="event/[id]" />
         <Stack.Screen name="reminder/[id]" />
         <Stack.Screen name="task/[id]" />
@@ -161,6 +122,9 @@ function RootNavigation() {
           />
         ))}
       </Stack>
+      <NotificationManager
+        key={`${isGuest ? "guest" : "user"}-${user?.id ?? "none"}`}
+      />
       <Toaster />
     </View>
   );

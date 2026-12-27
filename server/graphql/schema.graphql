@@ -1,17 +1,5 @@
 #import ./users.graphql
-#import ./areas.graphql
-#import ./projects.graphql
-#import ./tags.graphql
-#import ./tasks.graphql
-#import ./dashboard.graphql
-#import ./events.graphql
-#import ./reminders.graphql
-#import ./habits.graphql
-#import ./goals.graphql
-#import ./notes.graphql
-#import ./finance.graphql
-#import ./notifications.graphql
-#import ./sync.graphql
+#import ./version_control.graphql
 
 type Query
 

@@ -22,6 +22,7 @@ import { Chip } from "@/components/ui/Chips";
 import { toast } from "@/components/ui/Toast";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor, withOpacity } from "@/data/colors";
+import { ensureNotificationPermission } from "@/data/notifications";
 import { CreateTagDocument } from "@/api/tag";
 import { DeleteTaskDocument } from "@/api/task";
 import {
@@ -590,6 +591,10 @@ export default function QuickCapture() {
 
       if (!createdId) {
         throw new Error("Could not save item.");
+      }
+
+      if (type !== "note") {
+        await ensureNotificationPermission();
       }
 
       const savedId = createdId;

@@ -3,7 +3,6 @@
 namespace App\GraphQL\Mutations;
 
 use App\Models\User;
-use App\Support\FinanceDefaults;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Validator;
 
@@ -23,10 +22,6 @@ class Register
         ])->validate();
 
         $user = User::create($validated);
-
-        if ($args['seedDefaults'] ?? true) {
-            FinanceDefaults::seed($user);
-        }
 
         event(new Registered($user));
 

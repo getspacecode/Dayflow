@@ -37,6 +37,7 @@ import {
   UpdateEventDocument,
 } from "@/api/event";
 import { getColor } from "@/data/colors";
+import { ensureNotificationPermission } from "@/data/notifications";
 import { toDateInput, toTimeInput } from "@/utils/events";
 
 type EventForm = {
@@ -252,6 +253,7 @@ export default function AddEvent() {
       }
     }
 
+    await ensureNotificationPermission();
     router.back();
   };
 

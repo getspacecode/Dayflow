@@ -22,22 +22,16 @@ import {
 import type { LucideIcon } from "lucide-react-native";
 
 import { closePopups, ErrorState, Group, Header, Text, toast } from "@/components";
+import VcsItemMenuItem from "@/components/vcs/VcsItemMenuItem";
 import {
   CompleteTaskDocument,
   DeleteTaskDocument,
-  SetTaskNotificationData,
-  SetTaskNotificationDocument,
-  SetTaskNotificationVars,
   Task,
   TasksQuery,
 } from "@/api/task";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
 import { useTheme } from "@/context/ThemeContext";
 import { getColor } from "@/data/colors";
-import {
-  cancelTaskNotification,
-  scheduleTaskNotification,
-} from "@/data/tasksNotifications";
 import { formatReminderValue, formatRepeatValue } from "@/utils/events";
 
 function formatTaskDue(value: string | Date): string {
@@ -123,10 +117,6 @@ export default function TaskDetail() {
     { deleteTask: boolean },
     { id: string }
   >(DeleteTaskDocument);
-  const [, setTaskNotification] = useMutation<
-    SetTaskNotificationData,
-    SetTaskNotificationVars
-  >(SetTaskNotificationDocument);
 
   useFocusRefresh(reexecute);
 
@@ -140,19 +130,6 @@ export default function TaskDetail() {
     if (result.error) {
       toast("Could not update task");
       return;
-    }
-    if (completed) {
-      await cancelTaskNotification(task.notificationId);
-      await setTaskNotification({ id: task.id, notificationId: null });
-    } else {
-      const notificationId = await scheduleTaskNotification({
-        ...task,
-        completed: false,
-        notificationId: null,
-      });
-      if (notificationId) {
-        await setTaskNotification({ id: task.id, notificationId });
-      }
     }
     toast(completed ? "Task completed" : "Task reopened");
     reexecute({ requestPolicy: "network-only" });
@@ -172,7 +149,6 @@ export default function TaskDetail() {
             toast("Could not delete task");
             return;
           }
-          await cancelTaskNotification(task.notificationId);
           closePopups();
           toast("Task deleted");
           router.back();
@@ -202,6 +178,7 @@ export default function TaskDetail() {
             enabled: Boolean(task),
             children: (
               <Group>
+                {task?.id ? <VcsItemMenuItem entityId={task.id} type="tasks" /> : null}
                 <Pressable
                   onPress={confirmDelete}
                   disabled={deleting}

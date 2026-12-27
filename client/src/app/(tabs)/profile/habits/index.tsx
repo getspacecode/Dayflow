@@ -89,7 +89,8 @@ function HabitCard({ habit }: { habit: Habit }) {
       <View className="flex-row items-start justify-between">
         <View className="flex-row items-center gap-3 flex-1">
           <View
-            className="w-12 h-12 rounded-pill items-center justify-center"
+            key={doneToday ? "done" : "pending"}
+            className="w-12 h-12 rounded-pill items-center justify-center overflow-hidden"
             style={{
               borderWidth: doneToday ? 0 : 2,
               borderColor: ringColor,

@@ -4,7 +4,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   View,
@@ -71,7 +70,7 @@ function TagFormModal({
       >
         <Pressable className="w-full" onPress={(e) => e.stopPropagation()}>
           <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            behavior="padding"
             className="rounded-card bg-surface p-5 border border-border gap-4"
           >
             <View className="flex-row items-center justify-between">

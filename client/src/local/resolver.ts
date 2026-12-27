@@ -11,6 +11,7 @@ import {
   type LocalEntity,
   type LocalRecord,
 } from "./db";
+import { MAX_VERSIONED_FINANCE_ACCOUNTS } from "@/vcs/entities";
 
 type Vars = Record<string, any> | undefined;
 
@@ -719,6 +720,9 @@ function defaultOtherCategory(type: string) {
 }
 
 function createFinanceAccount(v: any) {
+  if (active("finance_accounts").length >= MAX_VERSIONED_FINANCE_ACCOUNTS) {
+    throw new Error(`You can have up to ${MAX_VERSIONED_FINANCE_ACCOUNTS} finance accounts.`);
+  }
   return createRecord("finance_accounts", {
     name: String(v.name ?? "").trim(),
     type: v.type ?? "card",

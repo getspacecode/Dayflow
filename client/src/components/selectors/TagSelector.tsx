@@ -4,7 +4,6 @@ import {
   Modal,
   Pressable,
   View,
-  Platform,
 } from "react-native";
 import Text from "@/components/ui/Text";
 import Input from "@/components/ui/Input";
@@ -83,7 +82,7 @@ function PopupAddTag({
       >
         <Pressable onPress={(e) => e.stopPropagation()} className="w-full">
           <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            behavior="padding"
             className="rounded-card bg-surface p-5 gap-4 border border-border"
           >
             <View className="flex-row items-center justify-between">

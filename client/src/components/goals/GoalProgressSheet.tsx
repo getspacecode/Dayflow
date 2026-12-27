@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   View,
 } from "react-native";
@@ -68,7 +67,7 @@ function SheetContent({
   return (
     <KeyboardAvoidingView
       className="flex-1"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <Pressable onPress={onClose} className="flex-1 bg-overlay justify-end">
         <Pressable

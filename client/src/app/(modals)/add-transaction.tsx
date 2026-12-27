@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   View,
@@ -372,7 +371,7 @@ function TransactionForm({
     <SafeAreaView className="flex-1 bg-bg">
       <KeyboardAvoidingView
         className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <ModalHeader
           title={isEditing ? "Edit transaction" : typeTitle}

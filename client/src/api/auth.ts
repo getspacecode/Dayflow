@@ -1,6 +1,5 @@
 import { gql } from "urql";
 import * as SecureStore from "expo-secure-store";
-import { setLocalMode } from "@/local/mode";
 
 export interface AuthUser {
   id: string;
@@ -84,14 +83,22 @@ export const LogoutDocument = gql`
   }
 `;
 
+let authTokenOverride: string | null = null;
+
+export function setAuthTokenOverride(token: string | null) {
+  authTokenOverride = token;
+}
+
+export function getAuthTokenOverride() {
+  return authTokenOverride;
+}
+
 export async function saveSession(token: string) {
   await SecureStore.setItemAsync("auth_token", token);
-  setLocalMode(false);
 }
 
 export async function clearSession() {
   await SecureStore.deleteItemAsync("auth_token");
-  setLocalMode(true);
 }
 
 export async function getToken(): Promise<string | null> {

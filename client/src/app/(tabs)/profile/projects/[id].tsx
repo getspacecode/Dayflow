@@ -1,5 +1,5 @@
-import { Check, TrashIcon } from "lucide-react-native";
-import { useState } from "react";
+import { Bell, CalendarClock, Check, Target, TrashIcon } from "lucide-react-native";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -19,8 +19,19 @@ import Text from "@/components/ui/Text";
 import ErrorState from "@/components/ui/ErrorState";
 import { toast } from "@/components/ui/Toast";
 import { closePopups, Group, Header } from "@/components";
+import {
+  RelatedRow,
+  RelatedSection,
+} from "@/components/profile/RelatedSection";
+import { EventsQuery, type Event } from "@/api/event";
+import { GoalsQuery, type Goal } from "@/api/goal";
+import { RemindersQuery, type Reminder } from "@/api/reminder";
 import { palette } from "@/data";
 import { useFocusRefresh } from "@/hooks/useFocusRefresh";
+import { isLocalMode } from "@/local/mode";
+import { formatEventDayLabel, formatEventTime } from "@/utils/events";
+import { formatGoalListDeadline, goalProgressLabel } from "@/utils/goals";
+import { reminderSubtitle } from "@/utils/reminders";
 
 const ProjectQuery = gql`
   query Project($id: ID!) {
@@ -93,12 +104,37 @@ function formatDue(dueAt: string | null) {
 export default function Project() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [filter, setFilter] = useState<"all" | "tasks">("all");
+  const offline = isLocalMode();
   const [{ data, error, fetching }, reexecute] = useQuery<ProjectData>({
     query: ProjectQuery,
     variables: { id },
     requestPolicy: "network-only",
   });
-  useFocusRefresh(reexecute);
+  const [{ data: eventsData }, reexecuteEvents] = useQuery<{ events: Event[] }>({
+    query: EventsQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const [{ data: remindersData }, reexecuteReminders] = useQuery<{
+    reminders: Reminder[];
+  }>({
+    query: RemindersQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const [{ data: goalsData }, reexecuteGoals] = useQuery<{ goals: Goal[] }>({
+    query: GoalsQuery,
+    pause: !offline,
+    requestPolicy: "network-only",
+  });
+  const refresh = useCallback(() => {
+    reexecute({ requestPolicy: "network-only" });
+    if (!offline) return;
+    reexecuteEvents({ requestPolicy: "network-only" });
+    reexecuteReminders({ requestPolicy: "network-only" });
+    reexecuteGoals({ requestPolicy: "network-only" });
+  }, [offline, reexecute, reexecuteEvents, reexecuteGoals, reexecuteReminders]);
+  useFocusRefresh(refresh);
   const [, deleteProject] = useMutation(gql`
     mutation Project($id: ID!) {
       deleteProject(id: $id)
@@ -110,6 +146,24 @@ export default function Project() {
   const tasks = (project?.tasks ?? [])
     .slice()
     .sort((a, b) => Number(a.completed) - Number(b.completed));
+  const events = offline
+    ? (eventsData?.events ?? [])
+        .filter((event) => event.projectId === id)
+        .sort((a, b) =>
+          `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`),
+        )
+    : [];
+  const reminders = offline
+    ? (remindersData?.reminders ?? [])
+        .filter((reminder) => reminder.projectId === id)
+        .sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return a.remindAt.localeCompare(b.remindAt);
+        })
+    : [];
+  const goals = offline
+    ? (goalsData?.goals ?? []).filter((goal) => goal.projectId === id)
+    : [];
 
   const handleDelete = () => {
     closePopups();
@@ -242,6 +296,7 @@ export default function Project() {
               />
             </Animated.View>
 
+            {filter === "all" || filter === "tasks" ? (
             <Animated.View
               entering={FadeInDown.delay(180).duration(400)}
               className="mt-4 bg-surface border border-border rounded-card overflow-hidden"
@@ -281,6 +336,79 @@ export default function Project() {
                 </Text>
               )}
             </Animated.View>
+            ) : null}
+
+            {offline && filter === "all" && events.length > 0 ? (
+              <RelatedSection
+                title="Events"
+                count={events.length}
+                delay={220}
+              >
+                {events.map((event, index) => (
+                  <RelatedRow
+                    key={event.id}
+                    icon={CalendarClock}
+                    color={colors.event}
+                    title={event.title}
+                    subtitle={`${formatEventDayLabel(event.date)} · ${formatEventTime(event)}`}
+                    onPress={() =>
+                      router.push(`/(tabs)/events/${event.id}` as any)
+                    }
+                    isLast={index === events.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
+
+            {offline && filter === "all" && reminders.length > 0 ? (
+              <RelatedSection
+                title="Reminders"
+                count={reminders.length}
+                delay={260}
+              >
+                {reminders.map((reminder, index) => (
+                  <RelatedRow
+                    key={reminder.id}
+                    icon={Bell}
+                    color={colors.reminder}
+                    title={reminder.title}
+                    subtitle={
+                      reminder.completed
+                        ? "Completed"
+                        : reminderSubtitle(reminder)
+                    }
+                    onPress={() =>
+                      router.push(
+                        `/(tabs)/profile/reminders/${reminder.id}` as any,
+                      )
+                    }
+                    isLast={index === reminders.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
+
+            {offline && filter === "all" && goals.length > 0 ? (
+              <RelatedSection
+                title="Goals"
+                count={goals.length}
+                delay={300}
+              >
+                {goals.map((goal, index) => (
+                  <RelatedRow
+                    key={goal.id}
+                    icon={Target}
+                    color={colors.goal}
+                    title={goal.title}
+                    subtitle={`${goalProgressLabel(goal)} · ${formatGoalListDeadline(goal.deadline)}`}
+                    onPress={() =>
+                      router.push(`/(tabs)/profile/goals/${goal.id}` as any)
+                    }
+                    isLast={index === goals.length - 1}
+                  />
+                ))}
+              </RelatedSection>
+            ) : null}
 
             <View className="flex-row justify-center gap-5 mt-6">
               <View className="flex-row items-center gap-1.5">

@@ -1,9 +1,0 @@
-extend type Query {
-    dashboardStats: DashboardStats! @guard
-}
-type DashboardStats {
-    areasCount: Int!
-    projectsCount: Int!
-    tagsCount: Int!
-    goalsCount: Int!
-}

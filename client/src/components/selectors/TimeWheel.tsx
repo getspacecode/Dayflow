@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useRef, type ElementRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import { FlatList, Pressable, View } from "react-native";
+import type { ListRenderItemInfo } from "react-native";
 import Text from "@/components/ui/Text";
 
 const ITEM_HEIGHT = 56;
@@ -12,6 +19,8 @@ const CENTER_COPY = Math.floor(WHEEL_COPIES / 2);
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
+
+const formatHour = (value: number) => value.toString().padStart(2, "0");
 
 function Wheel({
   values,
@@ -26,173 +35,214 @@ function Wheel({
   format: (value: number) => string;
   onInteractionChange?: (active: boolean) => void;
 }) {
-  const ref = useRef<ElementRef<typeof ScrollView>>(null);
-  const initialized = useRef(false);
-  const rowRef = useRef(0);
-  const programmaticRowRef = useRef<number | null>(null);
-  const recenterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const count = values.length;
+  const centerRow = CENTER_COPY * count;
+  const initialIndex = Math.max(0, values.indexOf(value));
+  const initialRow = centerRow + initialIndex;
   const repeated = useMemo(
-    () =>
-      Array.from({ length: WHEEL_COPIES }, () => values).flat(),
+    () => Array.from({ length: WHEEL_COPIES }, () => values).flat(),
     [values],
   );
-  const centerRow = CENTER_COPY * count;
 
-  const rowForValue = (nextValue: number) => {
-    return centerRow + Math.max(0, values.indexOf(nextValue));
-  };
+  const listRef = useRef<FlatList<number>>(null);
+  const initialized = useRef(false);
+  const currentRowRef = useRef(initialRow);
+  const lastOffsetRef = useRef(initialRow * ITEM_HEIGHT);
+  const momentumRef = useRef(false);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearProgrammaticGuard = () => {
-    programmaticRowRef.current = null;
-  };
-
-  const clearRecenterTimer = () => {
-    if (recenterTimerRef.current) {
-      clearTimeout(recenterTimerRef.current);
-      recenterTimerRef.current = null;
+  const clearSettleTimer = useCallback(() => {
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
     }
-  };
-
-  const scrollToRow = (row: number, animated: boolean) => {
-    rowRef.current = row;
-    ref.current?.scrollTo({ y: row * ITEM_HEIGHT, animated });
-  };
-
-  const scrollToValue = (nextValue: number, animated: boolean) => {
-    const targetRow = rowForValue(nextValue);
-    clearProgrammaticGuard();
-    programmaticRowRef.current = targetRow;
-    scrollToRow(targetRow, animated);
-  };
-
-  const recenter = () => {
-    if (programmaticRowRef.current !== null) return;
-    const row = rowRef.current;
-    const normalized = ((row % count) + count) % count;
-    const targetRow = centerRow + normalized;
-    if (row !== targetRow) {
-      scrollToRow(targetRow, false);
-    }
-  };
-
-  const scheduleRecenter = () => {
-    clearRecenterTimer();
-    recenterTimerRef.current = setTimeout(() => {
-      recenterTimerRef.current = null;
-      recenter();
-    }, 150);
-  };
-
-  const syncInitial = () => {
-    if (initialized.current) return;
-    scrollToValue(value, false);
-    requestAnimationFrame(() => {
-      initialized.current = true;
-    });
-  };
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(syncInitial);
-    return () => {
-      cancelAnimationFrame(frame);
-      clearProgrammaticGuard();
-      clearRecenterTimer();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const scrollToRow = useCallback(
+    (row: number, animated: boolean) => {
+      const target = Math.max(0, Math.min(repeated.length - 1, row));
+      currentRowRef.current = target;
+      lastOffsetRef.current = target * ITEM_HEIGHT;
+      listRef.current?.scrollToOffset({
+        offset: target * ITEM_HEIGHT,
+        animated,
+      });
+    },
+    [repeated.length],
+  );
+
+  const scrollToValue = useCallback(
+    (nextValue: number, animated: boolean) => {
+      const index = values.indexOf(nextValue);
+      scrollToRow(centerRow + (index >= 0 ? index : 0), animated);
+    },
+    [centerRow, scrollToRow, values],
+  );
+
+  const emitValueForRow = useCallback(
+    (row: number) => {
+      const index = ((row % count) + count) % count;
+      const nextValue = values[index];
+      if (nextValue !== value) onChange(nextValue);
+    },
+    [count, onChange, value, values],
+  );
+
+  const settle = useCallback(
+    (offset: number) => {
+      clearSettleTimer();
+      momentumRef.current = false;
+      const clampedRow = Math.max(
+        0,
+        Math.min(repeated.length - 1, Math.round(offset / ITEM_HEIGHT)),
+      );
+      const index = ((clampedRow % count) + count) % count;
+      const centeredRow = centerRow + index;
+      const exactOffset = clampedRow * ITEM_HEIGHT;
+
+      if (clampedRow !== centeredRow) {
+        scrollToRow(centeredRow, false);
+      } else if (Math.abs(offset - exactOffset) > 0.5) {
+        scrollToRow(centeredRow, true);
+      } else {
+        currentRowRef.current = centeredRow;
+        lastOffsetRef.current = exactOffset;
+      }
+
+      emitValueForRow(centeredRow);
+      onInteractionChange?.(false);
+    },
+    [
+      centerRow,
+      clearSettleTimer,
+      count,
+      emitValueForRow,
+      onInteractionChange,
+      repeated.length,
+      scrollToRow,
+    ],
+  );
+
+  const scheduleFallbackSettle = useCallback(() => {
+    clearSettleTimer();
+    settleTimerRef.current = setTimeout(() => {
+      settleTimerRef.current = null;
+      if (momentumRef.current) return;
+      const row = Math.max(
+        0,
+        Math.min(repeated.length - 1, Math.round(lastOffsetRef.current / ITEM_HEIGHT)),
+      );
+      currentRowRef.current = row;
+      emitValueForRow(row);
+      onInteractionChange?.(false);
+    }, 160);
+  }, [
+    clearSettleTimer,
+    emitValueForRow,
+    onInteractionChange,
+    repeated.length,
+  ]);
+
+  const syncInitial = useCallback(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    scrollToRow(currentRowRef.current, false);
+  }, [scrollToRow]);
+
   useEffect(() => {
-    if (!initialized.current) return;
-    const currentIndex = ((rowRef.current % count) + count) % count;
+    const currentIndex = ((currentRowRef.current % count) + count) % count;
     if (values[currentIndex] !== value) {
+      clearSettleTimer();
       scrollToValue(value, true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [clearSettleTimer, count, scrollToValue, value, values]);
+
+  useEffect(
+    () => () => {
+      clearSettleTimer();
+    },
+    [clearSettleTimer],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: ListRenderItemInfo<number>) => {
+      const active = item === value;
+      return (
+        <Pressable
+          style={{ height: ITEM_HEIGHT }}
+          onPress={() => {
+            clearSettleTimer();
+            scrollToValue(item, true);
+            onChange(item);
+          }}
+          className="items-center justify-center"
+        >
+          <Text
+            weight={active ? "semibold" : "regular"}
+            className={
+              active
+                ? "text-display text-text-primary"
+                : "text-h1 text-text-secondary"
+            }
+          >
+            {format(item)}
+          </Text>
+        </Pressable>
+      );
+    },
+    [clearSettleTimer, format, onChange, scrollToValue, value],
+  );
 
   return (
-    <ScrollView
-      ref={ref}
+    <FlatList
+      ref={listRef}
       className="flex-1"
+      data={repeated}
+      extraData={value}
+      keyExtractor={(_, index) => String(index)}
+      renderItem={renderItem}
+      getItemLayout={(_, index) => ({
+        length: ITEM_HEIGHT,
+        offset: index * ITEM_HEIGHT,
+        index,
+      })}
+      initialScrollIndex={initialRow}
+      initialNumToRender={VISIBLE_ROWS + 4}
+      maxToRenderPerBatch={VISIBLE_ROWS + 5}
+      windowSize={5}
+      updateCellsBatchingPeriod={16}
+      removeClippedSubviews={false}
       nestedScrollEnabled
       style={{ height: WHEEL_HEIGHT }}
       contentContainerStyle={{ paddingVertical: PADDING }}
       showsVerticalScrollIndicator={false}
       snapToInterval={ITEM_HEIGHT}
-      snapToAlignment="start"
       decelerationRate="fast"
       bounces={false}
       overScrollMode="never"
-      scrollEventThrottle={16}
       onLayout={syncInitial}
-      onTouchStart={() => {
-        clearRecenterTimer();
-        onInteractionChange?.(true);
-      }}
-      onTouchEnd={() => onInteractionChange?.(false)}
-      onTouchCancel={() => onInteractionChange?.(false)}
       onScrollBeginDrag={() => {
-        clearRecenterTimer();
-        clearProgrammaticGuard();
+        clearSettleTimer();
+        momentumRef.current = false;
         onInteractionChange?.(true);
       }}
-      onScrollEndDrag={() => {
-        onInteractionChange?.(false);
-        scheduleRecenter();
+      onScrollEndDrag={({ nativeEvent }) => {
+        lastOffsetRef.current = nativeEvent.contentOffset.y;
+        scheduleFallbackSettle();
       }}
-      onMomentumScrollBegin={clearRecenterTimer}
-      onMomentumScrollEnd={() => {
-        onInteractionChange?.(false);
-        recenter();
+      onMomentumScrollBegin={() => {
+        clearSettleTimer();
+        momentumRef.current = true;
+        onInteractionChange?.(true);
       }}
-      onScroll={(event) => {
-        if (!initialized.current) return;
-        const nextRow = Math.round(
-          event.nativeEvent.contentOffset.y / ITEM_HEIGHT,
-        );
-        rowRef.current = nextRow;
-        if (programmaticRowRef.current !== null) {
-          if (nextRow === programmaticRowRef.current) {
-            clearProgrammaticGuard();
-          }
-          return;
-        }
-        const nextIndex = ((nextRow % count) + count) % count;
-        const nextValue = values[nextIndex];
-        if (nextValue !== value) onChange(nextValue);
+      onMomentumScrollEnd={({ nativeEvent }) => {
+        settle(nativeEvent.contentOffset.y);
       }}
-    >
-      {repeated.map((item, rowIndex) => {
-        const active = item === value;
-        return (
-          <Pressable
-            key={rowIndex}
-            style={{ height: ITEM_HEIGHT }}
-            onPress={() => {
-              clearRecenterTimer();
-              scrollToValue(item, true);
-              onChange(item);
-            }}
-            className="items-center justify-center"
-          >
-            <Text
-              weight={active ? "semibold" : "regular"}
-              className={
-                active
-                  ? "text-display text-text-primary"
-                  : "text-h1 text-text-secondary"
-              }
-            >
-              {format(item)}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    />
   );
 }
+
+const MemoWheel = memo(Wheel);
 
 function nearestMinute(minute: number) {
   return Math.min(55, Math.max(0, Math.round(minute / 5) * 5));
@@ -222,10 +272,10 @@ export default function TimeWheel({
         style={{ top: ITEM_HEIGHT * 2, height: ITEM_HEIGHT }}
       />
       <View className="flex-row h-full">
-        <Wheel
+        <MemoWheel
           values={HOURS}
           value={hour}
-          format={(value) => value.toString().padStart(2, "0")}
+          format={formatHour}
           onChange={(next) => onChange(next, selectedMinute)}
           onInteractionChange={onInteractionChange}
         />
@@ -234,10 +284,10 @@ export default function TimeWheel({
             :
           </Text>
         </View>
-        <Wheel
+        <MemoWheel
           values={MINUTES}
           value={selectedMinute}
-          format={(value) => value.toString().padStart(2, "0")}
+          format={formatHour}
           onChange={(next) => onChange(hour, next)}
           onInteractionChange={onInteractionChange}
         />

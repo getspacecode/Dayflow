@@ -1,16 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import {
-  AuthUser,
-  MeData,
-  MeDocument,
-  DeleteAccountDocument,
-  LogoutDocument,
-  clearSession,
-  getToken,
-} from "@/api/auth";
-import { client } from "@/data/graphql";
+import React, { createContext, useContext, useState } from "react";
+import { AuthUser } from "@/api/auth";
 import { getGuestProfile } from "@/local/db";
-import { setLocalMode } from "@/local/mode";
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -26,92 +16,26 @@ export const GUEST_ID = "local-guest";
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(() => getGuestProfile());
 
   const refreshUser = async () => {
-    const token = await getToken();
-
-    if (!token) {
-      setLocalMode(true);
-      setUser(getGuestProfile());
-      return;
-    }
-
-    setLocalMode(false);
-    let lastError: unknown;
-
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const result = await client
-          .query<MeData>(MeDocument, {}, { requestPolicy: "network-only" })
-          .toPromise();
-
-        if (result.error) {
-          throw result.error;
-        }
-
-        setUser(result.data?.me ?? null);
-        return;
-      } catch (error) {
-        // Token is invalid/expired — drop the stale session.
-        if (error instanceof Error && error.message.includes("Unauthenticated")) {
-          await clearSession();
-          setLocalMode(true);
-          setUser(getGuestProfile());
-          return;
-        }
-
-        // Transient failure (server not up yet, network not ready at cold
-        // start) — keep the session and retry before giving up.
-        lastError = error;
-
-        if (attempt < 2) {
-          await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
-        }
-      }
-    }
-
-    throw lastError;
+    setUser(getGuestProfile());
   };
 
   const logout = async () => {
-    await client
-      .mutation(LogoutDocument, {})
-      .toPromise()
-      .catch(() => null);
-    await clearSession();
     setUser(getGuestProfile());
   };
 
-  const deleteAccount = async (password: string) => {
-    const result = await client
-      .mutation(DeleteAccountDocument, { password })
-      .toPromise();
-
-    if (result.error || !result.data?.deleteAccount) {
-      throw new Error(result.error?.message ?? "Could not delete account.");
-    }
-
-    await clearSession();
-    setUser(getGuestProfile());
+  const deleteAccount = async () => {
+    throw new Error("Cloud accounts are managed from Version control.");
   };
-
-  useEffect(() => {
-    const initializeAuth = async () => {
-      await refreshUser().catch(() => undefined);
-      setIsLoading(false);
-    };
-
-    initializeAuth();
-  }, []);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isGuest: user?.id === GUEST_ID,
-        isLoading,
+        isGuest: true,
+        isLoading: false,
         logout,
         deleteAccount,
         refreshUser,
