@@ -9,6 +9,8 @@ const REMOTE_OPERATIONS = new Set([
   "ForgotPassword",
   "ResetPassword",
   "ResendVerification",
+  "CloudLogin",
+  "CloudRegister",
   "CloudMe",
   "CloudLogout",
   "CloudDeleteAccount",

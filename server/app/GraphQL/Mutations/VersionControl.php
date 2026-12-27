@@ -297,7 +297,7 @@ class VersionControl
             $acceptedCommits = 0;
             foreach ($commits as $commit) {
                 $authorId = (string) ($commit['authorId'] ?? $user->id);
-                if (! DB::table('users')->where('id', $authorId)->exists()) {
+                if ($authorId !== $user->id && (! Str::isUuid($authorId) || ! DB::table('users')->where('id', $authorId)->exists())) {
                     $authorId = $user->id;
                 }
                 $inserted = DB::table('commits')->insertOrIgnore([
